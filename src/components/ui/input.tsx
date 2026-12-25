@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-const base = 'w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-[16px] text-slate-900 outline-none transition duration-150 placeholder:text-slate-400 focus:border-primary focus:ring-3 focus:ring-primary/15 disabled:bg-slate-100';
+const base = 'w-full min-w-0 rounded-xl border border-slate-200 bg-ink/35 px-3.5 py-3 text-[16px] text-slate-900 outline-none transition duration-150 placeholder:text-slate-400 focus:border-bar focus:ring-3 focus:ring-bar/30 disabled:bg-slate-100';
 
 export function Input({ className, ...props }: React.ComponentProps<'input'>) { return <input className={cn(base, className)} {...props} />; }
 export function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) { return <textarea className={cn(base, className)} {...props} />; }

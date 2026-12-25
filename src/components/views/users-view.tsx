@@ -36,7 +36,7 @@ export function UsersView({ say }: { say: (msg: string) => void }) {
       <Field label="ชื่อที่แสดง"><Input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
       <Field label="บทบาท"><Select value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value as Role })}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select></Field>
       <Field label={draft.id ? 'ตั้งรหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)' : `รหัสผ่าน (อย่างน้อย ${MIN_PASSWORD} ตัวอักษร)`}><Input type="password" autoComplete="new-password" required={!draft.id} minLength={MIN_PASSWORD} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} /></Field>
-      <label className="flex min-h-11 items-center gap-3 text-[14px] text-slate-700"><input type="checkbox" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} className="h-5 w-5 accent-blue-600" />เปิดใช้งานบัญชี</label>
+      <label className="flex min-h-11 items-center gap-3 text-[14px] text-slate-700"><input type="checkbox" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} className="h-5 w-5 accent-primary" />เปิดใช้งานบัญชี</label>
       <ErrorNote>{error}</ErrorNote>
       <div className="grid grid-cols-2 gap-2"><Button type="button" onClick={close} variant="secondary">ยกเลิก</Button><Button disabled={busy}>บันทึกผู้ใช้</Button></div>
     </form>
@@ -46,7 +46,7 @@ export function UsersView({ say }: { say: (msg: string) => void }) {
     {!draft && <ErrorNote>{error}</ErrorNote>}
     {!users && !error && <Skeleton className="h-72" />}
     {users && <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{users.map((u) => <li key={u.id}><Card className="flex h-full items-center justify-between gap-3">
-      <div className="min-w-0"><p className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{u.name}</p><p className="mb-2 text-[13px] text-slate-500">{u.username}</p><Badge className="bg-primary-light text-primary-dark">{ROLE_LABEL[u.role]}</Badge>{!u.active && <Badge className="ml-1.5">ปิดใช้งาน</Badge>}</div>
+      <div className="min-w-0"><p className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{u.name}</p><p className="mb-2 text-[13px] text-slate-500">{u.username}</p><Badge className="bg-primary-light text-accent">{ROLE_LABEL[u.role]}</Badge>{!u.active && <Badge className="ml-1.5">ปิดใช้งาน</Badge>}</div>
       <Button variant="secondary" aria-label={`แก้ไข ${u.name}`} onClick={() => setDraft({ ...u, password: '' })}>แก้ไข</Button>
     </Card></li>)}</ul>}
     <AnimatePresence>{form}</AnimatePresence>

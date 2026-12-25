@@ -23,7 +23,7 @@ export function DashboardView({ docs, queue, a, onGo, onCreate }: { docs: Doc[] 
     <div className="grid grid-cols-3 gap-2.5 sm:gap-4">{KINDS.map((k) => <Button key={k} onClick={() => onCreate(k)} className="h-auto min-h-16 flex-col gap-1 rounded-2xl px-1 text-[12px] sm:min-h-12 sm:flex-row sm:text-[14px]"><Plus size={18} />{KIND_LABEL[k]}</Button>)}</div>
     {!docs ? <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-40" />)}</div> : <>
       <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="รอฉันดำเนินการ" value={`${queue.length} รายการ`} note={money(sum(queue))} Icon={Inbox} tone="bg-primary-light text-primary" onClick={() => onGo('approval')} />
+        <StatCard label="รอฉันดำเนินการ" value={`${queue.length} รายการ`} note={money(sum(queue))} Icon={Inbox} tone="bg-primary-light text-accent" onClick={() => onGo('approval')} />
         <StatCard label={`รออนุมัติ${mineOnly}`} value={`${pending.length} รายการ`} note={money(sum(pending))} Icon={Clock} tone="bg-warning/15 text-amber-700" onClick={() => onGo('approval')} />
         <StatCard label="ตีกลับ รอแก้ไข" value={`${rejected.length} รายการ`} note={money(sum(rejected))} Icon={Undo2} tone="bg-danger/12 text-red-700" onClick={() => onGo('approval')} />
         <StatCard label="อนุมัติ/จ่ายแล้วเดือนนี้" value={money(sum(done))} note={`${done.length} รายการ`} Icon={CheckCircle2} tone="bg-success/12 text-green-700" onClick={() => onGo('reports')} />

@@ -26,7 +26,7 @@ export function DownloadButton({ items, photos, variant, children }: { items: Ph
 export function ExpiryNotice({ photos, onView }: { photos: Photos; onView?: () => void }) {
   const { expiring } = photos;
   if (!expiring.length) return null;
-  return <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-warning/40 bg-amber-50 p-4 sm:px-6">
+  return <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl glass p-4 sm:px-6">
     <div className="flex min-w-0 gap-3"><TriangleAlert size={20} className="mt-0.5 shrink-0 text-amber-700" /><div><p className="font-semibold text-slate-900">รูปแนบ {expiring.length} ไฟล์จะถูกลบภายใน {WARN_DAYS} วัน</p><p className="text-[13px] text-slate-600">ไฟล์แรกเหลือ {expiring[0].daysLeft} วัน ดาวน์โหลดเก็บไว้ก่อน ลบแล้วกู้คืนไม่ได้</p></div></div>
     <div className="flex flex-wrap gap-2">{onView && <Button variant="ghost" onClick={onView}>ดูรายการ</Button>}<DownloadButton items={expiring} photos={photos}>ดาวน์โหลดทั้งหมด</DownloadButton></div>
   </div>;

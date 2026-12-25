@@ -1,8 +1,8 @@
 'use client';
-import { Building2, Camera, LoaderCircle, Trash2, X } from 'lucide-react';
+import { Building2, Camera, LoaderCircle, Sparkles, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { api, message, uploadPhoto } from '@/lib/client';
-import { type Doc, expenseTotal, KIND_LABEL, type Kind, type Master, type MasterKey, money, num, PHOTO_DAYS, type PublicUser, purchaseTotal, subcontractTotals, URGENCIES } from '@/lib/flow';
+import { api, message, post, uploadPhoto } from '@/lib/client';
+import { CATEGORIES, categoryTotals, type Doc, expenseTotal, KIND_LABEL, type Kind, type Master, type MasterKey, money, num, PHOTO_DAYS, type PublicUser, purchaseTotal, type ReceiptRead, subcontractTotals, URGENCIES } from '@/lib/flow';
 import { PhotoThumb } from '@/components/cards/photo';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/dialog';
@@ -28,7 +28,7 @@ const FORMS: Record<Kind, { rowsKey: 'expenseRows' | 'purchaseRows' | 'boqRows';
 };
 
 const today = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in the user's own time zone
-const blankRow = (kind: Kind): FormRow => ({ key: crypto.randomUUID(), photo: '', [FORMS[kind].main.field]: '', ...Object.fromEntries(FORMS[kind].rest.map((c) => [c.field, ''])) });
+const blankRow = (kind: Kind): FormRow => ({ key: crypto.randomUUID(), photo: '', category: '', [FORMS[kind].main.field]: '', ...Object.fromEntries(FORMS[kind].rest.map((c) => [c.field, ''])) });
 
 function PhotoSlot({ path, userId, onChange, onBusy, onError }: { path: string; userId: string; onChange: (path: string) => void; onBusy: (delta: number) => void; onError: (msg: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -42,10 +42,10 @@ function PhotoSlot({ path, userId, onChange, onBusy, onError }: { path: string; 
   }
   if (path) return <div className="relative h-16 w-20 shrink-0">
     <PhotoThumb path={path} label="บรรทัดนี้" className="h-full w-full" />
-    <button type="button" onClick={() => onChange('')} aria-label="เอารูปออก" className="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white"><X size={14} /></button>
+    <button type="button" onClick={() => onChange('')} aria-label="เอารูปออก" className="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-ink text-white"><X size={14} /></button>
   </div>;
   return <>
-    <button type="button" disabled={busy} onClick={() => input.current?.click()} className="flex h-16 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white text-[11px] font-medium text-slate-600 hover:border-blue-600">
+    <button type="button" disabled={busy} onClick={() => input.current?.click()} className="flex h-16 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[11px] font-medium text-slate-600 hover:border-bar">
       {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Camera size={18} />}{busy ? 'กำลังส่ง' : 'แนบรูป'}
     </button>
     <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
@@ -59,13 +59,31 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
     urgency: initial?.urgency ?? 'ปกติ', vendor: initial?.vendor ?? '', quote: String(initial?.quote || ''),
     contractor: initial?.contractor ?? '', installment: initial?.installment ?? 'งวด 1', advance: String(initial?.advance || ''),
   });
-  const [rows, setRows] = useState<FormRow[]>(() => initial?.[form.rowsKey]?.map((r) => ({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v)])), photo: r.photo, key: crypto.randomUUID() })) ?? [blankRow(kind)]);
+  const [rows, setRows] = useState<FormRow[]>(() => initial?.[form.rowsKey]?.map((r) => ({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v)])), photo: r.photo, category: String(r.category ?? ''), key: crypto.randomUUID() })) ?? [blankRow(kind)]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploads, setUploads] = useState(0);
+  const [reads, setReads] = useState<Record<string, string>>({}); // per row: 'busy', 'done', or why the AI could not read it
   const [requestId] = useState(() => crypto.randomUUID()); // same id on a retry, so a lost reply can't create two documents
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const setRow = (key: string, patch: Record<string, string>) => setRows((x) => x.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+
+  /** Lets the AI fill in what is still empty on this row. What the person typed is never replaced. */
+  async function readReceipt(key: string, path: string) {
+    const state = (s: string) => setReads((x) => ({ ...x, [key]: s }));
+    state('busy');
+    try {
+      const r = await post<ReceiptRead | null>('/api/receipt', { path });
+      if (!r) return state('');
+      setRows((x) => x.map((row) => (row.key !== key || row.photo !== path ? row : { ...row, desc: row.desc || [r.desc, r.shop].filter(Boolean).join(' • ').slice(0, 200), amount: row.amount || String(r.total), category: row.category || r.category })));
+      state('done');
+    } catch (e) { state(message(e)); }
+  }
+  const attach = (key: string, photo: string) => {
+    setRow(key, { photo });
+    if (kind !== 'expense') return;
+    if (photo) readReceipt(key, photo); else setReads((x) => ({ ...x, [key]: '' }));
+  };
 
   async function save(submit: boolean) {
     setBusy(true); setError('');
@@ -96,11 +114,13 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
         <div className="space-y-3">{rows.map((r, i) => <div key={r.key} className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
           <div className="flex gap-2">
             <Input aria-label={`${form.main.label} บรรทัดที่ ${i + 1}`} list={form.main.list && 'row-options'} value={r[form.main.field]} onChange={(e) => setRow(r.key, { [form.main.field]: e.target.value })} placeholder={form.main.label} />
-            {rows.length > 1 && <button type="button" onClick={() => setRows(rows.filter((x) => x.key !== r.key))} aria-label={`ลบบรรทัดที่ ${i + 1}`} className="flex w-11 shrink-0 items-center justify-center rounded-xl text-red-600 hover:bg-red-50"><Trash2 size={18} /></button>}
+            {rows.length > 1 && <button type="button" onClick={() => setRows(rows.filter((x) => x.key !== r.key))} aria-label={`ลบบรรทัดที่ ${i + 1}`} className="flex w-11 shrink-0 items-center justify-center rounded-xl text-red-700 hover:bg-red-50"><Trash2 size={18} /></button>}
           </div>
           <div className={`mt-2 grid gap-2 ${form.rest.length > 1 ? 'grid-cols-3' : ''}`}>{form.rest.map((c) => <Field key={c.field} label={c.label}><Input inputMode={c.numeric ? 'decimal' : undefined} value={r[c.field]} onChange={(e) => setRow(r.key, { [c.field]: e.target.value })} placeholder={c.numeric ? '0' : ''} /></Field>)}</div>
+          {kind === 'expense' && <div className="mt-2"><Field label="หมวดหมู่"><Select value={r.category} onChange={(e) => setRow(r.key, { category: e.target.value })}><option value="">เลือกหมวดหมู่</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select></Field></div>}
+          {reads[r.key] && <p role="status" className="mt-2 flex items-center gap-2 text-[13px] text-slate-700">{reads[r.key] === 'busy' ? <><LoaderCircle size={15} className="shrink-0 animate-spin" />AI กำลังอ่านใบเสร็จ…</> : <><Sparkles size={15} className="shrink-0 text-accent" />{reads[r.key] === 'done' ? 'AI กรอกช่องที่ว่างให้แล้ว กรุณาตรวจกับใบเสร็จก่อนส่ง' : reads[r.key]}</>}</p>}
           <div className="mt-3 flex items-center justify-between gap-3"><p className="text-[13px] font-semibold text-slate-700">ยอด {money(form.total(r))}</p>
-            <PhotoSlot path={r.photo} userId={me.id} onChange={(photo) => setRow(r.key, { photo })} onBusy={(d) => setUploads((n) => n + d)} onError={setError} /></div>
+            <PhotoSlot path={r.photo} userId={me.id} onChange={(photo) => attach(r.key, photo)} onBusy={(d) => setUploads((n) => n + d)} onError={setError} /></div>
         </div>)}</div>
         {form.main.list && <datalist id="row-options">{master?.[form.main.list].map((x) => <option key={x} value={x} />)}</datalist>}
         <Button type="button" onClick={() => setRows([...rows, blankRow(kind)])} variant="secondary" className="mt-3 w-full">{form.add}</Button>
@@ -108,19 +128,20 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
       </fieldset>
 
       {kind === 'purchase' && <div className="rounded-2xl bg-slate-50 p-4">
-        <h3 className="flex items-center gap-2 font-bold text-slate-800"><Building2 size={18} className="text-blue-600" />ส่วนจัดซื้อ (ใส่ภายหลังได้)</h3>
+        <h3 className="flex items-center gap-2 font-bold text-slate-800"><Building2 size={18} className="text-accent" />ส่วนจัดซื้อ (ใส่ภายหลังได้)</h3>
         <div className="mt-3 grid grid-cols-2 gap-3"><Field label="ร้านค้า"><Input value={f.vendor} onChange={(e) => set({ vendor: e.target.value })} placeholder="ชื่อร้านค้า" /></Field><Field label="ราคาใบเสนอราคา"><Input inputMode="decimal" value={f.quote} onChange={(e) => set({ quote: e.target.value })} placeholder="0" /></Field></div>
       </div>}
       <Field label="หมายเหตุ"><Textarea value={f.note} onChange={(e) => set({ note: e.target.value })} rows={2} placeholder="รายละเอียดเพิ่มเติม" /></Field>
 
       {kind === 'subcontract'
-        ? <div className="space-y-2 rounded-2xl bg-slate-900 p-4 text-[14px] text-white">
-          <p className="flex justify-between gap-3"><span className="text-slate-300">ยอดงานงวดนี้</span><span>{money(sub.work)}</span></p>
-          <p className="flex justify-between gap-3"><span className="text-slate-300">หักประกันผลงาน 5%</span><span className="text-red-300">− {money(sub.retention)}</span></p>
-          <label className="flex items-center justify-between gap-3"><span className="text-slate-300">หักเบิกล่วงหน้า</span><input inputMode="decimal" value={f.advance} onChange={(e) => set({ advance: e.target.value })} placeholder="0" className="min-h-11 w-32 rounded-lg border border-white/30 bg-white/10 px-3 text-right text-[16px]" /></label>
+        ? <div className="space-y-2 rounded-2xl bg-ink p-4 text-[14px] text-white">
+          <p className="flex justify-between gap-3"><span className="text-slate-600">ยอดงานงวดนี้</span><span>{money(sub.work)}</span></p>
+          <p className="flex justify-between gap-3"><span className="text-slate-600">หักประกันผลงาน 5%</span><span className="text-red-300">− {money(sub.retention)}</span></p>
+          <label className="flex items-center justify-between gap-3"><span className="text-slate-600">หักเบิกล่วงหน้า</span><input inputMode="decimal" value={f.advance} onChange={(e) => set({ advance: e.target.value })} placeholder="0" className="min-h-11 w-32 rounded-lg border border-white/30 bg-white/10 px-3 text-right text-[16px]" /></label>
           <p className="flex items-end justify-between gap-3 border-t border-white/15 pt-3"><span className="font-semibold">ยอดจ่ายสุทธิ</span><strong className="text-[22px] leading-none text-emerald-300">{money(sub.net)}</strong></p>
         </div>
-        : <p className="flex items-center justify-between rounded-2xl bg-blue-50 px-4 py-3.5"><span className="font-medium text-slate-700">ยอดรวม</span><strong className="text-[20px] text-blue-700">{money(total)}</strong></p>}
+        : <p className="flex items-center justify-between rounded-2xl bg-slate-100 px-4 py-3.5"><span className="font-medium text-slate-700">ยอดรวม</span><strong className="text-[20px] text-accent">{money(total)}</strong></p>}
+      {kind === 'expense' && rows.length > 1 && total > 0 && <dl className="space-y-1.5 rounded-2xl bg-slate-50 px-4 py-3 text-[13px]"><div className="font-semibold text-slate-900">สรุปตามหมวดหมู่</div>{categoryTotals(rows as any[]).map((c) => <div key={c.label} className="flex justify-between gap-3"><dt>{c.label} ({c.count})</dt><dd className="font-medium text-slate-900">{money(c.total)}</dd></div>)}</dl>}
       <ErrorNote>{error}</ErrorNote>
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" disabled={busy || uploads> 0} onClick={() => save(false)} variant="secondary">{initial ? 'บันทึกการแก้ไข' : 'บันทึกร่าง'}</Button>

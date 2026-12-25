@@ -58,7 +58,7 @@ export default function FlowApp({ me }: { me: PublicUser }) {
     <AppHeader me={me} title={VIEWS[view]} todo={queue.length + photos.expiring.length} onBell={() => goto(!queue.length && photos.expiring.length ? 'files' : 'approval')} onProfile={() => goto('settings')} />
     <main className="mx-auto max-w-6xl px-4 pb-36 pt-6 sm:px-6">
       {loadError && <p role="alert" className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-[14px] text-amber-800">{loadError} <button onClick={load} className="min-h-11 px-2 font-semibold underline">ลองอีกครั้ง</button></p>}
-      <motion.div key={view} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+      <motion.div key={view} initial={{ y: 8 }} animate={{ y: 0 }} transition={{ duration: 0.2 }}>
         {(view === 'home' || view === 'approval') && <ExpiryNotice photos={photos} onView={() => goto('files')} />}
         {view === 'home' && <DashboardView docs={docs} queue={queue} a={a} onGo={goto} onCreate={create} />}
         {(view === 'expense' || view === 'purchase' || view === 'subcontract') && <DocumentsView kind={view} docs={docs} a={a} onCreate={create} />}
@@ -77,6 +77,6 @@ export default function FlowApp({ me }: { me: PublicUser }) {
       {open?.type === 'reject' && <RejectSheet key="reject" d={open.doc} onClose={close} onDone={done} />}
       {open?.type === 'delete' && <DeleteSheet key="delete" d={open.doc} onClose={close} onDone={done} />}
     </AnimatePresence>
-    <div role="status" className="pointer-events-none fixed inset-x-0 top-[calc(5.25rem+env(safe-area-inset-top))] z-[70] flex justify-center px-4">{toast && <p className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-[14px] font-semibold text-white shadow-lg"><Check size={18} className="text-emerald-400" />{toast}</p>}</div>
+    <div role="status" className="pointer-events-none fixed inset-x-0 top-[calc(5.25rem+env(safe-area-inset-top))] z-[70] flex justify-center px-4">{toast && <p className="flex items-center gap-2 rounded-full glass-panel px-4 py-3 text-[14px] font-semibold text-white"><Check size={18} className="text-emerald-400" />{toast}</p>}</div>
   </MotionConfig>;
 }

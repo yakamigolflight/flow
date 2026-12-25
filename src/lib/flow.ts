@@ -7,6 +7,12 @@ export type Kind = (typeof KINDS)[number];
 export const ROLES = ['requester', 'pe', 'procurement', 'accounting', 'pm', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 export type Status = 'ร่าง' | 'รอ PE' | 'รอ บัญชี' | 'รอจัดซื้อ' | 'รอ PM' | 'จ่ายแล้ว' | 'อนุมัติแล้ว' | 'ตีกลับ';
+/** Receipt categories for expense rows. The AI picks one and the person can change it. */
+export const CATEGORIES = ['น้ำมัน/เดินทาง', 'วัสดุ/อุปกรณ์', 'เครื่องมือ/เช่าอุปกรณ์', 'อาหาร/เครื่องดื่ม', 'ที่พัก', 'ขนส่ง', 'ค่าแรง/ค่าบริการ', 'ค่าธรรมเนียม/สาธารณูปโภค', 'อื่น ๆ'] as const;
+export const NO_CATEGORY = 'ยังไม่ระบุหมวด';
+/** What the AI returns for one receipt photo. */
+export const receiptRead = z.object({ readable: z.boolean(), desc: z.string(), shop: z.string(), total: z.number(), category: z.enum(CATEGORIES) });
+export type ReceiptRead = z.output<typeof receiptRead>;
 export const URGENCIES = ['ปกติ', 'ด่วน', 'ด่วนมาก'] as const;
 
 export const KIND_LABEL: Record<Kind, string> = { expense: 'เบิกค่าใช้จ่าย', purchase: 'สั่งซื้อวัสดุ', subcontract: 'ตัดงาน ผรม.' };
@@ -67,7 +73,7 @@ const rows = <T extends z.ZodType>(row: T) => z.array(row).min(1, 'ต้อง�
 const common = { project: text(200), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'กรุณาเลือกวันที่'), note: text(1000).default('') };
 
 export const docInput = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('expense'), ...common, expenseRows: rows(z.object({ desc: text(200), amount, photo })) }),
+  z.object({ kind: z.literal('expense'), ...common, expenseRows: rows(z.object({ desc: text(200), amount, photo, category: z.enum(['', ...CATEGORIES]).default('') })) }),
   z.object({
     kind: z.literal('purchase'), ...common, urgency: z.enum(URGENCIES), vendor: text(200).default(''), quote: amount,
     purchaseRows: rows(z.object({ name: text(200), unit: text(30), qty: amount, price: amount, photo })),
@@ -80,6 +86,11 @@ export const docInput = z.discriminatedUnion('kind', [
 export type DocInput = z.output<typeof docInput>;
 
 export const expenseTotal = (r: { amount: unknown }[]) => round2(r.reduce((s, x) => s + num(x.amount), 0));
+/** Expense rows added up per category, largest first. */
+export function categoryTotals(rows: { amount: unknown; category?: unknown }[]) {
+  const groups = Map.groupBy(rows.filter((r) => num(r.amount) > 0), (r) => String(r.category || NO_CATEGORY));
+  return [...groups].map(([label, l]) => ({ label, count: l.length, total: expenseTotal(l) })).sort((a, b) => b.total - a.total);
+}
 export const purchaseTotal = (r: { qty: unknown; price: unknown }[]) => round2(r.reduce((s, x) => s + num(x.qty) * num(x.price), 0));
 /** Subcontract payment: work done, minus 5% retention, minus the advance already paid. */
 export function subcontractTotals(r: { actualQty: unknown; price: unknown }[], advance: unknown) {

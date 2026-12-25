@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { canApprove, canDelete, canEdit, DAY, type Doc, docInput, listPhotos, nextStatus, photoDaysLeft, num, subcontractTotals, summarize } from './flow';
+import { canApprove, canDelete, canEdit, categoryTotals, DAY, type Doc, docInput, listPhotos, nextStatus, photoDaysLeft, num, subcontractTotals, summarize } from './flow';
 
 test('subcontract: 5% retention and advance come off the work done, never below zero', () => {
   const rows = [{ actualQty: '60', price: '1,200' }, { actualQty: 40, price: 850 }];
@@ -33,4 +33,10 @@ test('photos: 30 days from the time in the file name; expired ones are not liste
   expect(photoDaysLeft('photos/u1/x.jpg', now)).toBeLessThan(0);
   const doc = { docNo: 'EXP-001', expenseRows: [{ desc: 'a/b c', photo: at(2) }, { desc: 'old', photo: at(40) }, { desc: 'soon', photo: at(25) }, { desc: 'none', photo: '' }] } as unknown as Doc;
   expect(listPhotos([doc], now).map((p) => [p.fileName, p.daysLeft])).toEqual([['EXP-001_3_soon.jpg', 5], ['EXP-001_1_a-b-c.jpg', 28]]);
+});
+test('categories add up per receipt row, largest first; older rows without one are kept apart', () => {
+  const rows = [{ amount: 100, category: 'ที่พัก' }, { amount: '1,250.50', category: 'น้ำมัน/เดินทาง' }, { amount: 49.5, category: 'น้ำมัน/เดินทาง' }, { amount: 20 }, { amount: 0, category: 'ขนส่ง' }];
+  expect(categoryTotals(rows)).toEqual([{ label: 'น้ำมัน/เดินทาง', count: 2, total: 1300 }, { label: 'ที่พัก', count: 1, total: 100 }, { label: 'ยังไม่ระบุหมวด', count: 1, total: 20 }]);
+  const row = (category: string) => docInput.safeParse({ kind: 'expense', project: '', date: '2026-12-26', expenseRows: [{ desc: 'x', amount: 1, category }] }).success;
+  expect([row('ที่พัก'), row(''), row('มั่ว')]).toEqual([true, true, false]);
 });

@@ -26,16 +26,16 @@ export function DocumentsView({ kind, docs, a, onCreate }: { kind: Kind; docs: D
     <PageHeading title={KIND_LABEL[kind]} sub={SUB[kind]}><Button onClick={() => onCreate(kind)}><Plus size={18} />สร้างใหม่</Button></PageHeading>
     <div className="grid gap-3 lg:grid-cols-[minmax(260px,1fr)_auto] lg:items-center">
       <div className="relative"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" /><Input type="search" aria-label="ค้นหา" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาเลขเอกสาร / สถานที่ / ชื่อผู้ขอ" className="rounded-2xl pl-11" /></div>
-      <div role="group" aria-label="กรองตามสถานะ" className="no-scrollbar flex gap-2 overflow-x-auto p-0.5">{FILTERS.map(([id, label]) => <button key={id} onClick={() => setFilter(id)} aria-pressed={filter === id} className={`min-h-11 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition duration-200 active:scale-95 ${filter === id ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-primary/40'}`}>{label}</button>)}</div>
+      <div role="group" aria-label="กรองตามสถานะ" className="no-scrollbar flex gap-2 overflow-x-auto p-0.5">{FILTERS.map(([id, label]) => <button key={id} onClick={() => setFilter(id)} aria-pressed={filter === id} className={`min-h-11 shrink-0 rounded-full px-4 text-[13px] font-semibold transition duration-200 active:scale-95 ${filter === id ? 'glass-tint text-white' : 'glass-clear text-slate-700'}`}>{label}</button>)}</div>
     </div>
     {docs && <p className="my-4 flex flex-wrap justify-between gap-x-4 text-[14px] text-slate-600"><span>{shown.length} รายการ</span><span>รวม <strong className="text-slate-900">{money(total)}</strong>{a.me.role === 'accounting' && ` • VAT 7% ${money(vatOf(total))} • สุทธิ ${money(total + vatOf(total))}`}</span></p>}
     {!docs && <div className="mt-4 grid gap-4 md:grid-cols-2"><Skeleton className="h-44" /><Skeleton className="h-44" /></div>}
     {shown.length > 0 && <>
       <div className="grid items-start gap-3 md:grid-cols-2 md:gap-4 lg:hidden">{shown.map((d) => <DocCard key={d.id} d={d} a={a} />)}</div>
       <Card className="hidden px-3 py-0 sm:px-3 sm:py-0 lg:block"><Table>
-        <thead><tr>{['เลขที่', 'รายการ', 'สถานที่โครงการ', 'ผู้ขอ', 'วันที่', 'สถานะ', 'ยอดเงิน'].map((h, i) => <Th key={h} className={`sticky top-[68px] z-10 bg-white first:rounded-tl-3xl last:rounded-tr-3xl ${i === 6 ? 'text-right' : ''}`}>{h}</Th>)}</tr></thead>
-        <tbody>{shown.map((d) => <tr key={d.id} onClick={() => a.open(d)} className="cursor-pointer transition-colors duration-200 hover:bg-blue-50 [&:last-child>td]:border-0">
-          <Td><button onClick={(e) => { e.stopPropagation(); a.open(d); }} className="whitespace-nowrap font-semibold text-primary-dark">{d.docNo}</button></Td>
+        <thead><tr>{['เลขที่', 'รายการ', 'สถานที่โครงการ', 'ผู้ขอ', 'วันที่', 'สถานะ', 'ยอดเงิน'].map((h, i) => <Th key={h} className={`sticky top-[68px] z-10 bg-panel first:rounded-tl-3xl last:rounded-tr-3xl ${i === 6 ? 'text-right' : ''}`}>{h}</Th>)}</tr></thead>
+        <tbody>{shown.map((d) => <tr key={d.id} onClick={() => a.open(d)} className="cursor-pointer transition-colors duration-200 hover:bg-slate-100 [&:last-child>td]:border-0">
+          <Td><button onClick={(e) => { e.stopPropagation(); a.open(d); }} className="whitespace-nowrap font-semibold text-accent">{d.docNo}</button></Td>
           <Td className="font-medium text-slate-900 [overflow-wrap:anywhere]">{d.title}</Td><Td>{d.project || '—'}</Td><Td className="whitespace-nowrap">{d.creator}</Td><Td className="whitespace-nowrap">{d.date}</Td>
           <Td><span className="flex flex-wrap gap-1.5"><StatusBadge status={d.status} /><UrgencyBadge u={d.urgency} /></span></Td><Td className="whitespace-nowrap text-right font-semibold text-slate-900">{money(d.amount)}</Td>
         </tr>)}</tbody>

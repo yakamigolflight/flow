@@ -43,11 +43,11 @@ function Actions({ d, a }: { d: Doc; a: DocActions }) {
 export function DocCard({ d, a }: { d: Doc; a: DocActions }) {
   const Icon = ICON[d.kind];
   const photos = photosOf(d).length;
-  return <Card role="article" className="transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
+  return <Card role="article" className="transition-transform duration-200 [contain-intrinsic-size:auto_260px] [content-visibility:auto] hover:-translate-y-0.5">
     <button onClick={() => a.open(d)} className="block w-full text-left">
       <span className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><Icon size={19} /></span>
-        <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">{d.title}</span><span className="mt-0.5 block text-[13px] text-slate-500 [overflow-wrap:anywhere]">สถานที่โครงการ: {d.project || '—'}</span><span className="mt-1 block text-[12px] font-semibold text-blue-700">{d.docNo} • {d.date} • {d.creator}</span></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-accent"><Icon size={19} /></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">{d.title}</span><span className="mt-0.5 block text-[13px] text-slate-500 [overflow-wrap:anywhere]">สถานที่โครงการ: {d.project || '—'}</span><span className="mt-1 block text-[12px] font-semibold text-accent">{d.docNo} • {d.date} • {d.creator}</span></span>
         <span className="shrink-0 text-[15px] font-bold text-slate-900">{money(d.amount)}</span>
       </span>
       <span className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-slate-500 [overflow-wrap:anywhere]">{d.detail}</span>
@@ -64,8 +64,8 @@ export function Steps({ kind, status }: { kind: Kind; status?: Doc['status'] }) 
   return <ol className="grid grid-cols-5">{STEP_LABELS[kind].map((s, i) => {
     const done = i < at || at === last;
     return <li key={s} aria-current={i === at ? 'step' : undefined} className="relative flex flex-col items-center gap-1.5 text-center text-[11px] text-slate-600">
-      {i > 0 && <span className={`absolute right-1/2 top-3.5 h-0.5 w-full ${i <= at ? 'bg-blue-600' : 'bg-slate-300'}`} />}
-      <span className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${done ? 'bg-blue-600 text-white' : i === at ? 'bg-blue-100 text-blue-700 ring-2 ring-blue-600' : 'bg-slate-200 text-slate-600'}`}>{done ? <Check size={14} /> : i + 1}</span>{s}
+      {i > 0 && <span className={`absolute right-1/2 top-3.5 h-0.5 w-full ${i <= at ? 'bg-primary' : 'bg-slate-300'}`} />}
+      <span className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${done ? 'bg-primary text-white' : i === at ? 'bg-panel text-accent ring-2 ring-bar' : 'bg-panel text-slate-600 ring-1 ring-slate-300'}`}>{done ? <Check size={14} /> : i + 1}</span>{s}
     </li>;
   })}</ol>;
 }
@@ -73,7 +73,7 @@ export function Steps({ kind, status }: { kind: Kind; status?: Doc['status'] }) 
 export function DocSheet({ d, a, onClose }: { d: Doc; a: DocActions; onClose: () => void }) {
   const line = (label: string, value?: React.ReactNode) => value ? <div className="flex justify-between gap-4"><dt className="shrink-0 text-slate-500">{label}</dt><dd className="text-right [overflow-wrap:anywhere]">{value}</dd></div> : null;
   const rows = [
-    ...(d.expenseRows || []).map((r) => ({ name: r.desc, qty: '', total: num(r.amount), photo: r.photo })),
+    ...(d.expenseRows || []).map((r) => ({ name: r.desc, qty: String(r.category || ''), total: num(r.amount), photo: r.photo })),
     ...(d.purchaseRows || []).map((r) => ({ name: r.name, qty: `${r.qty} ${r.unit} x ${money(num(r.price))}`, total: num(r.qty) * num(r.price), photo: r.photo })),
     ...(d.boqRows || []).map((r) => ({ name: r.task, qty: `สัญญา ${r.contractQty} • ทำจริง ${r.actualQty} x ${money(num(r.price))}`, total: num(r.actualQty) * num(r.price), photo: r.photo })),
   ];
@@ -87,7 +87,7 @@ export function DocSheet({ d, a, onClose }: { d: Doc; a: DocActions; onClose: ()
         {line('ร้านค้า', d.vendor)}{line('ราคาใบเสนอราคา', d.quote ? money(d.quote) : '')}{line('หักเบิกล่วงหน้า', d.advance ? money(d.advance) : '')}{line('หมายเหตุ', d.note)}
         {line(d.kind === 'subcontract' ? 'ยอดจ่ายสุทธิ (หักประกันผลงาน 5% แล้ว)' : 'ยอดเงิน', <strong className="text-[16px]">{money(d.amount)}</strong>)}
       </dl>
-      <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white/80">{rows.map((r, i) => <li key={i} className="flex items-center gap-3 p-3">
+      <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50">{rows.map((r, i) => <li key={i} className="flex items-center gap-3 p-3">
         <div className="min-w-0 flex-1"><p className="font-medium text-slate-900 [overflow-wrap:anywhere]">{r.name || '—'}</p>{r.qty && <p className="text-[12px] text-slate-500">{r.qty}</p>}</div><span className="shrink-0 font-semibold">{money(r.total)}</span>
         {r.photo && <PhotoThumb path={r.photo} label={String(r.name || 'บรรทัดนี้')} className="h-14 w-14 shrink-0" />}
       </li>)}</ul>
