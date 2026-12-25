@@ -1,0 +1,29 @@
+import { upload } from '@vercel/blob/client';
+
+export async function post<T = any>(url: string, body: unknown = {}): Promise<T> {
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error('เชื่อมต่อระบบไม่สำเร็จ กรุณาลองอีกครั้ง'); });
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 401 && !url.startsWith('/api/auth/')) window.location.reload(); // session ended: the page shows the login form
+  if (!res.ok || json.error) throw new Error(json.error || 'เชื่อมต่อระบบไม่สำเร็จ');
+  return json.data;
+}
+export const api = <T = any>(action: string, args: object = {}) => post<T>('/api/actions', { action, args });
+export const message = (e: unknown) => (e instanceof Error ? e.message : 'เกิดข้อผิดพลาด กรุณาลองอีกครั้ง');
+
+export const fileUrl = (path: string) => `/api/files?path=${encodeURIComponent(path)}`;
+
+/** Phone photos are 5-10MB: downscale to a 1600px JPEG, then upload straight to private Blob storage. Returns the file's path. */
+export async function uploadPhoto(file: File, userId: string): Promise<string> {
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error('ไฟล์นี้ไม่ใช่รูปภาพที่รองรับ'); });
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.82));
+  if (!blob) throw new Error('ย่อรูปไม่สำเร็จ');
+  const saved = await upload(`photos/${userId}/${Date.now()}.jpg`, blob, { access: 'private', handleUploadUrl: '/api/upload', contentType: 'image/jpeg' });
+  return saved.pathname;
+}

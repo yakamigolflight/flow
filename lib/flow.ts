@@ -1,0 +1,130 @@
+import { z } from 'zod';
+
+/** Document types, approval steps and amount formulas. Shared by the screens and the API, so both follow the same rules. */
+
+export const KINDS = ['expense', 'purchase', 'subcontract'] as const;
+export type Kind = (typeof KINDS)[number];
+export const ROLES = ['requester', 'pe', 'procurement', 'accounting', 'pm', 'admin'] as const;
+export type Role = (typeof ROLES)[number];
+export type Status = 'ร่าง' | 'รอ PE' | 'รอ บัญชี' | 'รอจัดซื้อ' | 'รอ PM' | 'จ่ายแล้ว' | 'อนุมัติแล้ว' | 'ตีกลับ';
+export const URGENCIES = ['ปกติ', 'ด่วน', 'ด่วนมาก'] as const;
+
+export const KIND_LABEL: Record<Kind, string> = { expense: 'เบิกค่าใช้จ่าย', purchase: 'สั่งซื้อวัสดุ', subcontract: 'ตัดงาน ผรม.' };
+export const COLLECTION: Record<Kind, string> = { expense: 'bge_expenses', purchase: 'bge_purchases', subcontract: 'bge_subcontracts' };
+export const PREFIX: Record<Kind, string> = { expense: 'EXP', purchase: 'PO', subcontract: 'SUB' };
+export const ROLE_LABEL: Record<Role, string> = { requester: 'ผู้ขอเบิก', pe: 'PE', procurement: 'จัดซื้อ', accounting: 'บัญชี', pm: 'PM', admin: 'ผู้ดูแลระบบ' };
+
+export const FLOWS: Record<Kind, Status[]> = {
+  expense: ['ร่าง', 'รอ PE', 'รอ บัญชี', 'รอ PM', 'จ่ายแล้ว'],
+  purchase: ['ร่าง', 'รอ PE', 'รอจัดซื้อ', 'รอ PM', 'อนุมัติแล้ว'],
+  subcontract: ['ร่าง', 'รอ PE', 'รอ บัญชี', 'รอ PM', 'จ่ายแล้ว'],
+};
+export const STEP_LABELS: Record<Kind, string[]> = {
+  expense: ['ผู้ขอเบิก', 'PE', 'บัญชี', 'PM', 'จ่ายแล้ว'],
+  purchase: ['ผู้ขอเบิก', 'PE', 'จัดซื้อ', 'PM', 'อนุมัติแล้ว'],
+  subcontract: ['ผู้ขอเบิก', 'PE', 'บัญชี', 'PM', 'จ่ายแล้ว'],
+};
+const APPROVER: Partial<Record<Status, Role>> = { 'รอ PE': 'pe', 'รอจัดซื้อ': 'procurement', 'รอ บัญชี': 'accounting', 'รอ PM': 'pm' };
+
+export const MATERIALS = ['แผง 550W', 'Inverter Huawei 5kW', 'Inverter Huawei 100kW', 'แบตเตอรี่ Luna 5kWh', 'Rail + Clamp', 'สาย PV 4mm2', 'เบรกเกอร์ DC/AC', 'ตู้ Combiner'];
+export const CONTRACTORS = ['ทีมติดตั้ง A งานติดตั้งแผง', 'ทีมไฟฟ้า B งานเดินสาย+ตู้ไฟ', 'ทีมหลังคา C งานโครงยึด'];
+export const BOQ_TASKS = ['ติดตั้งแผง (แผงละ)', 'ติดตั้ง Inverter (เครื่องละ)', 'เดินสาย PV (เมตรละ)', 'ติดตั้งโครงยึด (ชุดละ)'];
+
+export const money = (n: number) => n.toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' บาท';
+export const num = (v: unknown) => Number(String(v ?? '').replace(/[^0-9.]/g, '')) || 0;
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export const vatOf = (n: number) => round2(n * 0.07);
+
+type Who = { id: string; role: Role };
+type DocState = { kind: Kind; status: Status; creatorId: string };
+
+export const isPending = (s: Status) => s in APPROVER;
+export const nextStatus = (d: Pick<DocState, 'kind' | 'status'>): Status | null => {
+  const f = FLOWS[d.kind], i = f.indexOf(d.status);
+  return i >= 0 && i < f.length - 1 ? f[i + 1] : null;
+};
+export const canApprove = (u: Who, d: DocState) => APPROVER[d.status] === u.role;
+/** Once submitted, the content is what the approvers are signing: only the creator edits it, and only as a draft or after a rejection. */
+export const canEdit = (u: Who, d: DocState) => d.creatorId === u.id && (d.status === 'ร่าง' || d.status === 'ตีกลับ');
+export const canDelete = (u: Who, d: DocState) => canEdit(u, d) || (u.role === 'admin' && d.status !== 'จ่ายแล้ว' && d.status !== 'อนุมัติแล้ว');
+
+const text = (max: number) => z.string().trim().max(max, `ข้อความยาวเกิน ${max} ตัวอักษร`);
+const amount = z.union([z.string(), z.number()]).transform(num).refine((n) => n <= 1_000_000_000, 'ตัวเลขสูงเกินไป');
+const photo = z.string().max(300).default('');
+const rows = <T extends z.ZodType>(row: T) => z.array(row).min(1, 'ต้องมีอย่างน้อย 1 บรรทัด').max(100, 'ใส่ได้ไม่เกิน 100 บรรทัด');
+const common = { project: text(200), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'กรุณาเลือกวันที่'), note: text(1000).default('') };
+
+export const docInput = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('expense'), ...common, expenseRows: rows(z.object({ desc: text(200), amount, photo })) }),
+  z.object({
+    kind: z.literal('purchase'), ...common, urgency: z.enum(URGENCIES), vendor: text(200).default(''), quote: amount,
+    purchaseRows: rows(z.object({ name: text(200), unit: text(30), qty: amount, price: amount, photo })),
+  }),
+  z.object({
+    kind: z.literal('subcontract'), ...common, contractor: text(200).min(1, 'กรุณาระบุ ผรม.'), installment: text(50), advance: amount,
+    boqRows: rows(z.object({ task: text(200), contractQty: amount, actualQty: amount, price: amount, photo })),
+  }),
+]);
+export type DocInput = z.output<typeof docInput>;
+
+export const expenseTotal = (r: { amount: unknown }[]) => round2(r.reduce((s, x) => s + num(x.amount), 0));
+export const purchaseTotal = (r: { qty: unknown; price: unknown }[]) => round2(r.reduce((s, x) => s + num(x.qty) * num(x.price), 0));
+/** Subcontract payment: work done, minus 5% retention, minus the advance already paid. */
+export function subcontractTotals(r: { actualQty: unknown; price: unknown }[], advance: unknown) {
+  const work = round2(r.reduce((s, x) => s + num(x.actualQty) * num(x.price), 0));
+  const retention = round2(work * 0.05);
+  return { work, retention, net: Math.max(0, round2(work - retention - num(advance))) };
+}
+
+export const photosOf = (d: Record<string, any>): string[] =>
+  [...(d.expenseRows || []), ...(d.purchaseRows || []), ...(d.boqRows || [])].map((x: { photo?: string }) => x.photo || '').filter(Boolean);
+
+/** Title, one-line summary and payable amount, always worked out from the rows (never taken from the browser). */
+export function summarize(d: DocInput): { title: string; detail: string; amount: number; error?: string } {
+  const j = (parts: string[]) => parts.filter(Boolean).join(' • ');
+  if (d.kind === 'expense') {
+    const total = expenseTotal(d.expenseRows);
+    return {
+      title: 'เบิก ' + (d.expenseRows[0].desc || 'ค่าใช้จ่าย'), amount: total,
+      detail: j([...d.expenseRows.map((r) => `${r.desc || 'ค่าใช้จ่าย'} ${money(r.amount)}`), d.note]),
+      error: total > 0 ? undefined : 'กรุณากรอกยอดเงินอย่างน้อย 1 บรรทัด',
+    };
+  }
+  if (d.kind === 'purchase') {
+    const total = purchaseTotal(d.purchaseRows);
+    return {
+      title: 'สั่งซื้อ ' + (d.purchaseRows[0].name || 'วัสดุโซล่าเซลล์'), amount: total,
+      detail: j([...d.purchaseRows.map((r) => `${r.name || 'วัสดุ'} ${r.qty} ${r.unit} x ${money(r.price)}`), `ต้องการใช้ ${d.date}`, d.note]),
+      error: total > 0 ? undefined : 'กรุณากรอกจำนวนและราคาอย่างน้อย 1 รายการ',
+    };
+  }
+  const t = subcontractTotals(d.boqRows, d.advance);
+  return {
+    title: 'ตัดงาน ' + d.contractor, amount: t.net,
+    detail: j([...d.boqRows.map((r) => `${r.task || 'งาน'} ทำจริง ${r.actualQty} x ${money(r.price)}`), `ยอดงาน ${money(t.work)}`, d.installment, d.note]),
+    error: t.work > 0 ? undefined : 'กรุณากรอกปริมาณทำจริงและราคาอย่างน้อย 1 งาน',
+  };
+}
+
+export type HistoryEntry = { at: string; by: string; role: Role; action: 'ส่งอนุมัติ' | 'อนุมัติ' | 'ตีกลับ'; note?: string };
+export type FormRow = { photo: string; [field: string]: string | number };
+export type Doc = {
+  id: string; updatedAt: string; createdAt: string;
+  kind: Kind; docNo: string; status: Status; title: string; detail: string; amount: number;
+  project: string; date: string; note: string;
+  creatorId: string; creator: string; creatorRole: Role;
+  rejectReason: string; history: HistoryEntry[];
+  urgency?: (typeof URGENCIES)[number]; vendor?: string; quote?: number;
+  contractor?: string; installment?: string; advance?: number;
+  expenseRows?: FormRow[]; purchaseRows?: FormRow[]; boqRows?: FormRow[];
+};
+export type PublicUser = { id: string; username: string; name: string; role: Role; active: boolean };
+
+export const MIN_PASSWORD = 8;
+export const userInput = z.object({
+  username: z.string().trim().regex(/^[a-zA-Z0-9._-]{3,40}$/, 'Username ใช้ a-z, 0-9, . _ - ยาว 3-40 ตัวอักษร'),
+  name: text(100).min(1, 'กรุณากรอกชื่อ'),
+  role: z.enum(ROLES),
+  active: z.boolean(),
+  password: z.string().max(72, 'รหัสผ่านยาวเกินไป').refine((p) => !p || p.length >= MIN_PASSWORD, `รหัสผ่านต้องมีอย่างน้อย ${MIN_PASSWORD} ตัวอักษร`),
+});

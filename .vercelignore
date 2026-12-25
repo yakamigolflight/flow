@@ -1,0 +1,6 @@
+doc
+.clippy
+.env*
+*.local.txt
+*.tsbuildinfo
+.claude
