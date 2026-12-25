@@ -39,13 +39,31 @@ export const DEFAULT_MASTER = {
   contractors: ['ทีมติดตั้ง A งานติดตั้งแผง', 'ทีมไฟฟ้า B งานเดินสาย+ตู้ไฟ', 'ทีมหลังคา C งานโครงยึด'],
   boqTasks: ['ติดตั้งแผง (แผงละ)', 'ติดตั้ง Inverter (เครื่องละ)', 'เดินสาย PV (เมตรละ)', 'ติดตั้งโครงยึด (ชุดละ)'],
 };
-export type Master = typeof DEFAULT_MASTER;
-export type MasterKey = keyof Master;
+export type MasterKey = keyof typeof DEFAULT_MASTER;
+/** usedProjects: names on documents already sent for approval, latest first. Kept apart so the admin's own list is not changed. */
+export type Master = typeof DEFAULT_MASTER & { usedProjects: string[] };
 export const MASTER_LABEL: Record<MasterKey, string> = { projects: 'สถานที่โครงการ', materials: 'วัสดุ', contractors: 'ผู้รับเหมา', boqTasks: 'งาน BOQ' };
 export const masterInput = z.object({
   list: z.enum(['projects', 'materials', 'contractors', 'boqTasks']),
   items: z.array(z.string().trim().max(200, 'รายการยาวเกิน 200 ตัวอักษร')).max(500, 'ใส่ได้ไม่เกิน 500 รายการ').transform((l) => [...new Set(l.filter(Boolean))]),
 });
+
+export type ProjectChoice = { name: string; used: boolean };
+const plain = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+/** Used projects first, then the rest of the admin's list. The same name typed with other spacing or capitals appears once, spelled the admin's way. */
+export function projectChoices(m: Pick<Master, 'projects' | 'usedProjects'>): ProjectChoice[] {
+  const official = new Map(m.projects.map((p) => [plain(p), p]));
+  const out = new Map<string, ProjectChoice>();
+  for (const [names, used] of [[m.usedProjects, true], [m.projects, false]] as const)
+    for (const name of names) { const k = plain(name); if (k && !out.has(k)) out.set(k, { name: official.get(k) ?? name, used }); }
+  return [...out.values()];
+}
+/** Every typed word must appear, in any order. Once a listed name is filled in, all are shown again so it can be swapped. */
+export function findProjects(choices: ProjectChoice[], typed: string): ProjectChoice[] {
+  const q = plain(typed);
+  if (choices.some((c) => plain(c.name) === q)) return choices;
+  return choices.filter((c) => q.split(' ').every((w) => plain(c.name).includes(w)));
+}
 
 export const money = (n: number) => n.toLocaleString('th-TH', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) + ' บาท';
 export const num = (v: unknown) => Number(String(v ?? '').replace(/[^0-9.]/g, '')) || 0;

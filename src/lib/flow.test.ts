@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { canApprove, canDelete, canEdit, categoryTotals, DAY, type Doc, docInput, listPhotos, nextStatus, photoDaysLeft, receiptMismatch, num, subcontractTotals, summarize } from './flow';
+import { canApprove, canDelete, canEdit, categoryTotals, DAY, type Doc, docInput, listPhotos, nextStatus, photoDaysLeft, receiptMismatch, num, subcontractTotals, summarize, findProjects, projectChoices } from './flow';
 
 test('subcontract: 5% retention and advance come off the work done, never below zero', () => {
   const rows = [{ actualQty: '60', price: '1,200' }, { actualQty: 40, price: 850 }];
@@ -44,4 +44,10 @@ test('a row is compared with its receipt by amount and category', () => {
   const row = { amount: '1,250.50', category: 'ที่พัก', aiAmount: '1250.5', aiCategory: 'ที่พัก' };
   const fields = (r: Record<string, string>) => receiptMismatch(r).map((m) => m.field);
   expect([fields(row), fields({ ...row, amount: '300' }), fields({ ...row, category: 'ขนส่ง', amount: '' }), fields({ amount: '300', category: '' })]).toEqual([[], ['amount'], ['amount', 'category'], []]);
+});
+test('projects: used before first, one entry per name, found by any word', () => {
+  const all = projectChoices({ projects: ['โรงงาน ABC ชลบุรี', 'บ้านคุณสมชาย บางนา'], usedProjects: ['วัดใหม่', 'โรงงาน  abc ชลบุรี', 'วัดใหม่ '] });
+  expect(all).toEqual([{ name: 'วัดใหม่', used: true }, { name: 'โรงงาน ABC ชลบุรี', used: true }, { name: 'บ้านคุณสมชาย บางนา', used: false }]);
+  const find = (q: string) => findProjects(all, q).map((c) => all.indexOf(c));
+  expect([find(''), find('ชลบุรี abc'), find('บางนา'), find('ไม่มี'), find('วัดใหม่')]).toEqual([[0, 1, 2], [1], [2], [], [0, 1, 2]]);
 });

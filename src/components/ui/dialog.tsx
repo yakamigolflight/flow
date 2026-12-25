@@ -10,7 +10,8 @@ export function Sheet({ title, sub, onClose, keepOpen, children }: { title: stri
       <Dialog.Overlay asChild forceMount>
         <motion.div className="fixed inset-0 z-[60] overflow-y-auto bg-ink/30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div className="flex min-h-full items-end justify-center pt-12 sm:items-center sm:p-6">
-            <Dialog.Content asChild forceMount aria-describedby={undefined} onInteractOutside={(e) => { if (keepOpen) e.preventDefault(); }}>
+            <Dialog.Content asChild forceMount aria-describedby={undefined} onInteractOutside={(e) => { if (keepOpen) e.preventDefault(); }}
+              onEscapeKeyDown={(e) => { if ((e.target as Element).matches?.('[role=combobox][aria-expanded=true]')) e.preventDefault(); }} /* closes the open list first */>
               <motion.div initial={{ y: 24, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 24, scale: 0.98 }} transition={{ duration: 0.25 }}
                 className="glass-panel w-full max-w-[600px] rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none sm:rounded-3xl sm:p-6">
                 <div className="mb-5 flex items-start justify-between gap-3">

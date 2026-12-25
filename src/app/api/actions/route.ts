@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getDb, schema } from '@/db';
 import { findUserByUsername, getSessionUser, publicUser, type SessionUser, USERS } from '@/lib/auth';
 import { canApprove, canDelete, canEdit, COLLECTION, DEFAULT_MASTER, docInput, type HistoryEntry, KINDS, masterInput, nextStatus, num, photosOf, PREFIX, summarize, userInput } from '@/lib/flow';
+import { getSettings, saveSettings } from '@/lib/settings';
 
 const r = schema.records;
 type Args = Record<string, any>;
@@ -165,8 +166,14 @@ async function saveUser(me: SessionUser, args: Args) {
 }
 
 async function getMaster() {
-  const [row] = await getDb().select().from(r).where(eq(r.idempotencyKey, 'master')).limit(1);
-  return { ...DEFAULT_MASTER, ...row?.value };
+  const db = getDb(), project = sql<string>`${r.value}->>'project'`;
+  const [[row], used] = await Promise.all([
+    db.select().from(r).where(eq(r.idempotencyKey, 'master')).limit(1),
+    // Names only, from everyone's documents: a requester cannot open those documents, but should reuse the same project name.
+    db.select({ project }).from(r).where(and(inArray(r.collection, DOC_COLLECTIONS), notInTrash, sql`${r.value}->>'status' <> 'ร่าง'`, sql`${r.value}->>'project' <> ''`))
+      .groupBy(sql`1`).orderBy(sql`max(${r.createdAt}) desc`).limit(500),
+  ]);
+  return { ...DEFAULT_MASTER, ...row?.value, usedProjects: used.map((x) => x.project) };
 }
 async function saveMaster(user: SessionUser, args: Args) {
   const { list, items } = parse(masterInput, args);
@@ -196,6 +203,14 @@ async function run(user: SessionUser, action: string, args: Args) {
     }
     case 'master.get': return getMaster();
     case 'master.save': if (user.role !== 'admin') throw forbid(); return saveMaster(user, args);
+    case 'settings.get': case 'settings.save': {
+      if (user.role !== 'admin') throw forbid();
+      if (action === 'settings.get') return getSettings();
+      const value = parse(z.object({ ai: z.boolean() }), args);
+      const saved = await saveSettings(value);
+      await audit(user, value.ai ? 'เปิด AI อ่านใบเสร็จ' : 'ปิด AI อ่านใบเสร็จ', 'settings');
+      return saved;
+    }
     case 'users.list': case 'users.save': {
       if (user.role !== 'admin') throw forbid();
       if (action === 'users.save') return saveUser(user, args);

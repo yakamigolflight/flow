@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { getDb } from '@/db';
 import { getSessionUser } from '@/lib/auth';
 import { receiptRead } from '@/lib/flow';
+import { getSettings } from '@/lib/settings';
+import { shrinkForAI } from '@/lib/shrink';
 
 export const maxDuration = 60;
 const DAILY_LIMIT = 100; // per person, so a mistake or a stolen login cannot run up the bill
@@ -33,6 +35,7 @@ async function askAI(image: string) {
   });
   const json = await res.json().catch(() => null);
   if (!res.ok) throw new Error(`OpenAI ${res.status} ${json?.error?.code ?? ''} ${json?.error?.message ?? ''}`);
+  console.info('receipt tokens', json?.usage?.input_tokens, json?.usage?.output_tokens); // for checking the cost in Vercel's logs
   const parts: { type: string; text?: string }[] = json?.status === 'completed' ? json.output.flatMap((o: { content?: [] }) => o.content ?? []) : [];
   const text = parts.find((c) => c.type === 'output_text')?.text;
   return text ? receiptRead.parse(JSON.parse(text)) : null;
@@ -54,13 +57,14 @@ export async function POST(req: Request) {
   if (!user) return fail(401, 'กรุณาเข้าสู่ระบบ');
   const path = String((await req.json().catch(() => null))?.path ?? '');
   if (!path.startsWith(`photos/${user.id}/`) || path.includes('..')) return fail(404, 'ไม่พบไฟล์');
-  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ data: null }); // not set up: the form works as before
   try {
+    const { ai, aiKey } = await getSettings();
+    if (!ai || !aiKey) return NextResponse.json({ data: null }); // turned off or not set up: people fill in the form themselves
     const file = await get(path, { access: 'private' });
     if (!file || file.statusCode !== 200) return fail(404, 'ไม่พบไฟล์');
     if (await overLimit(user.id)) return fail(429, `วันนี้ให้ AI อ่านครบ ${DAILY_LIMIT} ใบแล้ว กรุณากรอกเอง`);
-    const data = Buffer.from(await new Response(file.stream).arrayBuffer()).toString('base64');
-    const read = await askAI(`data:${file.blob.contentType};base64,${data}`);
+    const small = await shrinkForAI(new Uint8Array(await new Response(file.stream).arrayBuffer()));
+    const read = await askAI(`data:image/jpeg;base64,${small.toString('base64')}`);
     if (!read?.readable || !(read.total > 0)) return fail(422, 'AI อ่านใบเสร็จนี้ไม่ออก กรุณากรอกเอง');
     return NextResponse.json({ data: read });
   } catch (e) {

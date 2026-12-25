@@ -1,9 +1,10 @@
 'use client';
 import { Building2, Camera, LoaderCircle, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { api, message, post, uploadPhoto } from '@/lib/client';
-import { CATEGORIES, categoryTotals, type Doc, expenseTotal, KIND_LABEL, type Kind, type Master, type MasterKey, money, num, PHOTO_DAYS, type PublicUser, purchaseTotal, type ReceiptRead, receiptMismatch, subcontractTotals, URGENCIES } from '@/lib/flow';
+import { CATEGORIES, categoryTotals, type Doc, expenseTotal, KIND_LABEL, type Kind, type Master, type MasterKey, money, num, PHOTO_DAYS, projectChoices, type PublicUser, purchaseTotal, type ReceiptRead, receiptMismatch, subcontractTotals, URGENCIES } from '@/lib/flow';
 import { PhotoThumb } from '@/components/cards/photo';
+import { ProjectInput } from '@/components/forms/project-input';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/dialog';
 import { ErrorNote, Field, Input, Select, Textarea } from '@/components/ui/input';
@@ -61,6 +62,7 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
     contractor: initial?.contractor ?? '', installment: initial?.installment ?? 'งวด 1', advance: String(initial?.advance || ''),
   });
   const [rows, setRows] = useState<FormRow[]>(() => initial?.[form.rowsKey]?.map((r) => ({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v)])), photo: r.photo, category: String(r.category ?? ''), key: crypto.randomUUID() })) ?? [blankRow(kind)]);
+  const projects = useMemo(() => (master ? projectChoices(master) : []), [master]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploads, setUploads] = useState(0);
@@ -102,7 +104,7 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
   return <Sheet title={(initial ? 'แก้ไข' : 'สร้าง') + KIND_LABEL[kind]} sub={initial ? `เลขที่เอกสาร ${initial.docNo}` : 'ระบบออกเลขที่เอกสารให้เมื่อบันทึก'} onClose={onClose} keepOpen>
     <form onSubmit={(e) => { e.preventDefault(); save(true); }} className="space-y-4">
       {initial?.rejectReason && <p className="rounded-xl bg-red-50 px-3 py-2.5 text-[13px] text-red-700">เหตุผลตีกลับ: {initial.rejectReason}</p>}
-      <Field label="สถานที่โครงการ"><Input list="projects" value={f.project} onChange={(e) => set({ project: e.target.value })} placeholder="เช่น บ้านคุณสมชาย บางนา / โรงงาน ABC ชลบุรี" /><datalist id="projects">{master?.projects.map((x) => <option key={x} value={x} />)}</datalist></Field>
+      <ProjectInput value={f.project} choices={projects} onChange={(project) => set({ project })} />
       <div className="grid grid-cols-2 gap-3">
         <Field label={kind === 'purchase' ? 'วันที่ต้องการใช้' : 'วันที่'}><Input type="date" required value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
         {kind === 'purchase' && <Field label="ความเร่งด่วน"><Select value={f.urgency} onChange={(e) => set({ urgency: e.target.value as typeof f.urgency })}>{URGENCIES.map((x) => <option key={x}>{x}</option>)}</Select></Field>}

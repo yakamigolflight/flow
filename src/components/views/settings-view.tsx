@@ -1,6 +1,7 @@
 'use client';
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
+import { AiSwitch } from '@/components/cards/ai-switch';
 import { PageHeading } from '@/components/layout/page-heading';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
@@ -33,6 +34,7 @@ export function SettingsView({ me, say }: { me: PublicUser; say: (msg: string) =
           <ErrorNote>{error}</ErrorNote><Button disabled={busy} className="w-full">บันทึกรหัสผ่านใหม่</Button>
         </form>
       </Card>
+      {me.role === 'admin' && <AiSwitch say={say} />}
     </div>
   </>;
 }
