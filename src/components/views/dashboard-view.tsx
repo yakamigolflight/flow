@@ -19,7 +19,7 @@ export function DashboardView({ docs, queue, a, onGo, onCreate }: { docs: Doc[] 
   const done = all.filter((d) => isDone(d.status) && new Date(d.history.at(-1)?.at ?? d.updatedAt).toLocaleDateString('sv-SE').startsWith(month));
   const mineOnly = me.role === 'requester' ? 'ของฉัน' : 'ทั้งหมด';
   return <>
-    <PageHeading title={`สวัสดี ${me.name}`} sub={`${ROLE_LABEL[me.role]} • ${new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`} />
+    <PageHeading title={`สวัสดี ${me.name}`} sub={`${ROLE_LABEL[me.role]} • ${new Date().toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`} />
     <div className="grid grid-cols-3 gap-2.5 sm:gap-4">{KINDS.map((k) => <Button key={k} onClick={() => onCreate(k)} className="h-auto min-h-16 flex-col gap-1 rounded-2xl px-1 text-[12px] sm:min-h-12 sm:flex-row sm:text-[14px]"><Plus size={18} />{KIND_LABEL[k]}</Button>)}</div>
     {!docs ? <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-40" />)}</div> : <>
       <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
