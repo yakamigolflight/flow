@@ -8,7 +8,7 @@ export function Sheet({ title, sub, onClose, keepOpen, children }: { title: stri
   return <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
     <Dialog.Portal forceMount>
       <Dialog.Overlay asChild forceMount>
-        <motion.div className="fixed inset-0 z-[60] overflow-y-auto bg-ink/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+        <motion.div className="fixed inset-0 z-[60] overflow-y-auto bg-ink/30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div className="flex min-h-full items-end justify-center pt-12 sm:items-center sm:p-6">
             <Dialog.Content asChild forceMount aria-describedby={undefined} onInteractOutside={(e) => { if (keepOpen) e.preventDefault(); }}>
               <motion.div initial={{ y: 24, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 24, scale: 0.98 }} transition={{ duration: 0.25 }}

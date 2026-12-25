@@ -134,11 +134,11 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
       <Field label="หมายเหตุ"><Textarea value={f.note} onChange={(e) => set({ note: e.target.value })} rows={2} placeholder="รายละเอียดเพิ่มเติม" /></Field>
 
       {kind === 'subcontract'
-        ? <div className="space-y-2 rounded-2xl bg-ink p-4 text-[14px] text-white">
+        ? <div className="space-y-2 rounded-2xl bg-primary-light p-4 text-[14px] text-slate-900">
           <p className="flex justify-between gap-3"><span className="text-slate-600">ยอดงานงวดนี้</span><span>{money(sub.work)}</span></p>
-          <p className="flex justify-between gap-3"><span className="text-slate-600">หักประกันผลงาน 5%</span><span className="text-red-300">− {money(sub.retention)}</span></p>
-          <label className="flex items-center justify-between gap-3"><span className="text-slate-600">หักเบิกล่วงหน้า</span><input inputMode="decimal" value={f.advance} onChange={(e) => set({ advance: e.target.value })} placeholder="0" className="min-h-11 w-32 rounded-lg border border-white/30 bg-white/10 px-3 text-right text-[16px]" /></label>
-          <p className="flex items-end justify-between gap-3 border-t border-white/15 pt-3"><span className="font-semibold">ยอดจ่ายสุทธิ</span><strong className="text-[22px] leading-none text-emerald-300">{money(sub.net)}</strong></p>
+          <p className="flex justify-between gap-3"><span className="text-slate-600">หักประกันผลงาน 5%</span><span className="text-red-700">− {money(sub.retention)}</span></p>
+          <label className="flex items-center justify-between gap-3"><span className="text-slate-600">หักเบิกล่วงหน้า</span><input inputMode="decimal" value={f.advance} onChange={(e) => set({ advance: e.target.value })} placeholder="0" className="min-h-11 w-32 rounded-lg border border-slate-300 bg-white px-3 text-right text-[16px]" /></label>
+          <p className="flex items-end justify-between gap-3 border-t border-slate-300 pt-3"><span className="font-semibold">ยอดจ่ายสุทธิ</span><strong className="text-[22px] leading-none text-accent">{money(sub.net)}</strong></p>
         </div>
         : <p className="flex items-center justify-between rounded-2xl bg-slate-100 px-4 py-3.5"><span className="font-medium text-slate-700">ยอดรวม</span><strong className="text-[20px] text-accent">{money(total)}</strong></p>}
       {kind === 'expense' && rows.length > 1 && total > 0 && <dl className="space-y-1.5 rounded-2xl bg-slate-50 px-4 py-3 text-[13px]"><div className="font-semibold text-slate-900">สรุปตามหมวดหมู่</div>{categoryTotals(rows as any[]).map((c) => <div key={c.label} className="flex justify-between gap-3"><dt>{c.label} ({c.count})</dt><dd className="font-medium text-slate-900">{money(c.total)}</dd></div>)}</dl>}

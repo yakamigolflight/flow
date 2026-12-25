@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: 'ระบบเบิกค่าใช้จ่าย สั่งซื้อวัสดุ และตัดงานผู้รับเหมา',
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#120a2b' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#dbe9ff' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="th" className={`${inter.variable} ${notoThai.variable}`}><body className="font-sans antialiased">{children}</body></html>;

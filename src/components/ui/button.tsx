@@ -8,9 +8,9 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'glass-tint text-white',
-        secondary: 'glass-clear text-white',
-        ghost: 'text-slate-600 hover:bg-primary-light hover:text-white',
-        danger: 'glass-clear bg-danger/25 text-white',
+        secondary: 'glass-clear text-accent',
+        ghost: 'text-slate-600 hover:bg-primary-light hover:text-accent',
+        danger: 'border border-danger/35 bg-white text-red-700 hover:bg-red-50',
       },
       size: { default: '', icon: 'w-11 px-0' },
     },

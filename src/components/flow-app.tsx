@@ -77,6 +77,6 @@ export default function FlowApp({ me }: { me: PublicUser }) {
       {open?.type === 'reject' && <RejectSheet key="reject" d={open.doc} onClose={close} onDone={done} />}
       {open?.type === 'delete' && <DeleteSheet key="delete" d={open.doc} onClose={close} onDone={done} />}
     </AnimatePresence>
-    <div role="status" className="pointer-events-none fixed inset-x-0 top-[calc(5.25rem+env(safe-area-inset-top))] z-[70] flex justify-center px-4">{toast && <p className="flex items-center gap-2 rounded-full glass-panel px-4 py-3 text-[14px] font-semibold text-white"><Check size={18} className="text-emerald-400" />{toast}</p>}</div>
+    <div role="status" className="pointer-events-none fixed inset-x-0 top-[calc(5.25rem+env(safe-area-inset-top))] z-[70] flex justify-center px-4">{toast && <p className="flex items-center gap-2 rounded-full glass-panel px-4 py-3 text-[14px] font-semibold text-slate-900"><Check size={18} className="text-green-700" />{toast}</p>}</div>
   </MotionConfig>;
 }
