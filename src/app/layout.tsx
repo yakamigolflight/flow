@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { Kanit } from 'next/font/google';
-import './globals.css';
+import { Inter, Noto_Sans_Thai } from 'next/font/google';
+import '@/styles/globals.css';
 
-const kanit = Kanit({ subsets: ['thai', 'latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-kanit', display: 'swap' });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const notoThai = Noto_Sans_Thai({ subsets: ['thai'], variable: '--font-noto-thai', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'BGEFlow | เบิกจ่ายและอนุมัติ',
@@ -12,5 +13,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#2864ED' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="th" className={kanit.variable}><body className="font-sans antialiased">{children}</body></html>;
+  return <html lang="th" className={`${inter.variable} ${notoThai.variable}`}><body className="font-sans antialiased">{children}</body></html>;
 }

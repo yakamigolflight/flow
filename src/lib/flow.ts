@@ -26,11 +26,22 @@ export const STEP_LABELS: Record<Kind, string[]> = {
 };
 const APPROVER: Partial<Record<Status, Role>> = { 'รอ PE': 'pe', 'รอจัดซื้อ': 'procurement', 'รอ บัญชี': 'accounting', 'รอ PM': 'pm' };
 
-export const MATERIALS = ['แผง 550W', 'Inverter Huawei 5kW', 'Inverter Huawei 100kW', 'แบตเตอรี่ Luna 5kWh', 'Rail + Clamp', 'สาย PV 4mm2', 'เบรกเกอร์ DC/AC', 'ตู้ Combiner'];
-export const CONTRACTORS = ['ทีมติดตั้ง A งานติดตั้งแผง', 'ทีมไฟฟ้า B งานเดินสาย+ตู้ไฟ', 'ทีมหลังคา C งานโครงยึด'];
-export const BOQ_TASKS = ['ติดตั้งแผง (แผงละ)', 'ติดตั้ง Inverter (เครื่องละ)', 'เดินสาย PV (เมตรละ)', 'ติดตั้งโครงยึด (ชุดละ)'];
+/** Choices offered in the forms. Admins edit them on the master-data page; these are the starting values. */
+export const DEFAULT_MASTER = {
+  projects: [] as string[],
+  materials: ['แผง 550W', 'Inverter Huawei 5kW', 'Inverter Huawei 100kW', 'แบตเตอรี่ Luna 5kWh', 'Rail + Clamp', 'สาย PV 4mm2', 'เบรกเกอร์ DC/AC', 'ตู้ Combiner'],
+  contractors: ['ทีมติดตั้ง A งานติดตั้งแผง', 'ทีมไฟฟ้า B งานเดินสาย+ตู้ไฟ', 'ทีมหลังคา C งานโครงยึด'],
+  boqTasks: ['ติดตั้งแผง (แผงละ)', 'ติดตั้ง Inverter (เครื่องละ)', 'เดินสาย PV (เมตรละ)', 'ติดตั้งโครงยึด (ชุดละ)'],
+};
+export type Master = typeof DEFAULT_MASTER;
+export type MasterKey = keyof Master;
+export const MASTER_LABEL: Record<MasterKey, string> = { projects: 'สถานที่โครงการ', materials: 'วัสดุ', contractors: 'ผู้รับเหมา', boqTasks: 'งาน BOQ' };
+export const masterInput = z.object({
+  list: z.enum(['projects', 'materials', 'contractors', 'boqTasks']),
+  items: z.array(z.string().trim().max(200, 'รายการยาวเกิน 200 ตัวอักษร')).max(500, 'ใส่ได้ไม่เกิน 500 รายการ').transform((l) => [...new Set(l.filter(Boolean))]),
+});
 
-export const money = (n: number) => n.toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' บาท';
+export const money = (n: number) => n.toLocaleString('th-TH', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) + ' บาท';
 export const num = (v: unknown) => Number(String(v ?? '').replace(/[^0-9.]/g, '')) || 0;
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const vatOf = (n: number) => round2(n * 0.07);
@@ -38,6 +49,7 @@ export const vatOf = (n: number) => round2(n * 0.07);
 type Who = { id: string; role: Role };
 type DocState = { kind: Kind; status: Status; creatorId: string };
 
+export const isDone = (s: Status) => s === 'จ่ายแล้ว' || s === 'อนุมัติแล้ว';
 export const isPending = (s: Status) => s in APPROVER;
 export const nextStatus = (d: Pick<DocState, 'kind' | 'status'>): Status | null => {
   const f = FLOWS[d.kind], i = f.indexOf(d.status);
@@ -46,7 +58,7 @@ export const nextStatus = (d: Pick<DocState, 'kind' | 'status'>): Status | null 
 export const canApprove = (u: Who, d: DocState) => APPROVER[d.status] === u.role;
 /** Once submitted, the content is what the approvers are signing: only the creator edits it, and only as a draft or after a rejection. */
 export const canEdit = (u: Who, d: DocState) => d.creatorId === u.id && (d.status === 'ร่าง' || d.status === 'ตีกลับ');
-export const canDelete = (u: Who, d: DocState) => canEdit(u, d) || (u.role === 'admin' && d.status !== 'จ่ายแล้ว' && d.status !== 'อนุมัติแล้ว');
+export const canDelete = (u: Who, d: DocState) => canEdit(u, d) || (u.role === 'admin' && !isDone(d.status));
 
 const text = (max: number) => z.string().trim().max(max, `ข้อความยาวเกิน ${max} ตัวอักษร`);
 const amount = z.union([z.string(), z.number()]).transform(num).refine((n) => n <= 1_000_000_000, 'ตัวเลขสูงเกินไป');

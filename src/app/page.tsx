@@ -1,5 +1,5 @@
-import FlowApp from '@/components/FlowApp';
-import Login from '@/components/Login';
+import FlowApp from '@/components/flow-app';
+import Login from '@/components/forms/login-form';
 import { getSessionUser } from '@/lib/auth';
 
 export default async function Page() {

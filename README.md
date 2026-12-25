@@ -8,7 +8,7 @@
 
 | ส่วน | ใช้ |
 |---|---|
-| เว็บและ API | Next.js 16 (App Router), Tailwind CSS 4, Motion บน Vercel (สิงคโปร์) |
+| เว็บและ API | Next.js 16 (App Router), Tailwind CSS 4, ส่วนประกอบแบบ shadcn/ui, Motion บน Vercel (สิงคโปร์) |
 | ฐานข้อมูล | Neon Postgres ผ่าน Drizzle ORM (ตาราง `records` เก็บ JSON แยกตาม `collection`) |
 | รูปแนบ | Vercel Blob แบบ private เปิดได้ผ่าน `/api/files` หลังล็อกอินเท่านั้น |
 | ล็อกอิน | Cookie session (JWT, `jose`) + bcrypt |
@@ -59,13 +59,22 @@ npx vercel deploy --prod
 ## โครงสร้างโค้ด
 
 ```
-app/api/actions/   API หลัก: docs.list/save/approve/reject/delete, users.list/save
-app/api/auth/      login, logout, password
-app/api/upload/    ออก token ให้เบราว์เซอร์อัปโหลดรูปไป Blob
-app/api/files/     เปิดรูปแนบ (ตรวจสิทธิ์ก่อน)
-components/        หน้าจอ
-lib/flow.ts        ขั้นตอนอนุมัติ สิทธิ์ และสูตรยอดเงิน (ใช้ร่วมกันทั้งหน้าจอและ API)
-db/schema.ts       ตาราง records
-doc/original/      App.tsx ต้นแบบก่อนแปลง
-DESIGN.md          แนวทางออกแบบ
+src/
+  app/api/actions/   API หลัก: docs.list/save/approve/reject/delete, users.list/save, master.get/save
+  app/api/auth/      login, logout, password
+  app/api/upload/    ออก token ให้เบราว์เซอร์อัปโหลดรูปไป Blob
+  app/api/files/     เปิดรูปแนบ (ตรวจสิทธิ์ก่อน)
+  components/ui/     ปุ่ม การ์ด ป้าย ช่องกรอก ตาราง modal
+  components/layout/ แถบบน เมนูล่าง เมนูเพิ่มเติม
+  components/cards/  การ์ดเอกสาร การ์ดตัวเลข
+  components/forms/  ฟอร์มเอกสาร ล็อกอิน
+  components/views/  แดชบอร์ด รายการเอกสาร รออนุมัติ รายงาน ข้อมูลหลัก ผู้ใช้ ตั้งค่า
+  hooks/             หน้าปัจจุบัน (เก็บใน URL)
+  lib/flow.ts        ขั้นตอนอนุมัติ สิทธิ์ และสูตรยอดเงิน (ใช้ร่วมกันทั้งหน้าจอและ API)
+  db/schema.ts       ตาราง records
+  styles/            สีและ glass ตาม DESIGN.md
+doc/original/        App.tsx ต้นแบบก่อนแปลง
+DESIGN.md            แนวทางออกแบบ
 ```
+
+เมนูในข้อ 6.1 ของ DESIGN.md ปรับให้ตรงกับงานนี้: ใช้ "ตัดงาน ผรม." แทน "Startup Check"

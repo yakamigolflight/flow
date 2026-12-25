@@ -3,8 +3,8 @@ import bcrypt from 'bcryptjs';
 import { drizzle } from 'drizzle-orm/neon-http';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
-import { records } from '../db/schema';
-import type { Role } from '../lib/flow';
+import { records } from '../src/db/schema';
+import type { Role } from '../src/lib/flow';
 
 // Creates one user per role, skipping any that already exist. Random passwords go to seed-users.local.txt (git-ignored).
 const db = drizzle(neon(process.env.DATABASE_URL!));

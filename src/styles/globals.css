@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+
+/* DESIGN.md section 3. The blue and slate steps are mapped onto Tailwind's names; the semantic names are what shadcn/ui components use. */
+@theme {
+  --color-blue-50: #f3f7ff;
+  --color-blue-100: #e8f0ff;
+  --color-blue-600: #2864ed;
+  --color-blue-700: #1947b8;
+  --color-slate-900: #111827;
+
+  --color-background: #f1f5fa;
+  --color-card: #ffffff;
+  --color-primary: #2864ed;
+  --color-primary-dark: #1947b8;
+  --color-primary-light: #e8f0ff;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #3b82f6;
+  --shadow-card: 0 2px 12px rgba(31, 55, 90, 0.05);
+  --shadow-card-hover: 0 8px 24px rgba(31, 55, 90, 0.09);
+  --font-sans: var(--font-inter), var(--font-noto-thai), system-ui, sans-serif;
+}
+
+body { margin: 0; background: var(--color-background); color: #475569; }
+button:not(:disabled), select { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.no-scrollbar { scrollbar-width: none; }
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px); /* keep after the -webkit- line: the minifier drops it otherwise */
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 32px rgba(31, 55, 90, 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

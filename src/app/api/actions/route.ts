@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb, schema } from '@/db';
 import { findUserByUsername, getSessionUser, publicUser, type SessionUser, USERS } from '@/lib/auth';
-import { canApprove, canDelete, canEdit, COLLECTION, docInput, type HistoryEntry, KINDS, nextStatus, num, photosOf, PREFIX, summarize, userInput } from '@/lib/flow';
+import { canApprove, canDelete, canEdit, COLLECTION, DEFAULT_MASTER, docInput, type HistoryEntry, KINDS, masterInput, nextStatus, num, photosOf, PREFIX, summarize, userInput } from '@/lib/flow';
 
 const r = schema.records;
 type Args = Record<string, any>;
@@ -148,6 +148,19 @@ async function saveUser(me: SessionUser, args: Args) {
   return publicUser(row);
 }
 
+async function getMaster() {
+  const [row] = await getDb().select().from(r).where(eq(r.idempotencyKey, 'master')).limit(1);
+  return { ...DEFAULT_MASTER, ...row?.value };
+}
+async function saveMaster(user: SessionUser, args: Args) {
+  const { list, items } = parse(masterInput, args);
+  // Only this list is written, so two admins editing different lists don't undo each other.
+  await getDb().insert(r).values({ collection: 'bge_master', value: { [list]: items }, idempotencyKey: 'master' })
+    .onConflictDoUpdate({ target: r.idempotencyKey, set: { value: sql`${r.value} || ${JSON.stringify({ [list]: items })}::jsonb`, updatedAt: new Date() } });
+  await audit(user, 'แก้ไขข้อมูลหลัก', list);
+  return getMaster();
+}
+
 async function run(user: SessionUser, action: string, args: Args) {
   switch (action) {
     case 'docs.list': {
@@ -159,6 +172,8 @@ async function run(user: SessionUser, action: string, args: Args) {
     case 'docs.approve': return approve(user, args);
     case 'docs.reject': return reject(user, args);
     case 'docs.delete': return removeDoc(user, args);
+    case 'master.get': return getMaster();
+    case 'master.save': if (user.role !== 'admin') throw forbid(); return saveMaster(user, args);
     case 'users.list': case 'users.save': {
       if (user.role !== 'admin') throw forbid();
       if (action === 'users.save') return saveUser(user, args);
