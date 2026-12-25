@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Liquid glass theme: white text on tinted glass over a colourful backdrop (DESIGN.md, "Version 2").
+ * Liquid glass theme: white text on tinted glass over a plain dark backdrop (DESIGN.md, "Version 2").
  * The slate, red, amber and green steps are turned around for the dark backdrop: low numbers are
  * translucent fills, high numbers are light text. So text-slate-900 is white and bg-slate-50 a faint fill.
  */
@@ -45,35 +45,20 @@ option { background: #24164a; color: #fff; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .no-scrollbar { scrollbar-width: none; }
 
-/* The backdrop stays still while the glass scrolls over it. Plain gradients, so it costs nothing to draw. */
-.scene {
-  position: fixed; inset: 0; z-index: -1; overflow: hidden; will-change: transform; /* its own layer: drawn once, never again while scrolling */
-  background:
-    radial-gradient(55vmax 45vmax at 0% 0%, rgb(190 20 150 / 0.75), transparent 70%),
-    radial-gradient(50vmax 45vmax at 100% 100%, rgb(98 40 235 / 0.8), transparent 70%),
-    radial-gradient(40vmax 34vmax at 100% 0%, rgb(170 50 90 / 0.55), transparent 70%),
-    radial-gradient(40vmax 34vmax at 0% 100%, rgb(190 40 90 / 0.55), transparent 70%),
-    var(--color-ink);
+/* Plain, minimal backdrop: one dark colour with a faint light at the top. Its own layer, so scrolling never redraws it. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; will-change: transform;
+  background: linear-gradient(180deg, #211541, var(--color-ink) 60%);
 }
-.scene i { position: absolute; border-radius: 50%; }
-@media not all and (hover: hover) and (pointer: fine) {
-  .scene i { -webkit-mask: radial-gradient(closest-side, #000 45%, transparent); mask: radial-gradient(closest-side, #000 45%, transparent); }
-}
-.scene i:nth-child(1) { width: 17rem; height: 17rem; right: -5rem; top: 7rem; background: linear-gradient(225deg, #5b16d6, #c22be0); }
-.scene i:nth-child(2) { width: 12rem; height: 12rem; left: -4rem; top: 42%; background: linear-gradient(160deg, #ff2d87, #ff6a4d); }
-.scene i:nth-child(3) { width: 9rem; height: 9rem; right: 12%; bottom: 17%; background: linear-gradient(150deg, #ff4f9a, #ff8f4d); }
-.scene i:nth-child(4) { width: 15rem; height: 15rem; left: 26%; bottom: -5rem; background: linear-gradient(200deg, #3f73e0, #a726c9); }
-.scene i:nth-child(5) { width: 5rem; height: 5rem; left: 44%; top: 6.5rem; background: linear-gradient(180deg, #4a7df0, #7a3df0); }
 
 /*
  * Blurring what is behind an element is the one expensive part of glass: it is redone on every frame of a scroll.
- * Cards therefore blur only with a mouse (desktop). On touch screens the circles have soft edges instead, so cards
- * look frosted without any blur, and only the header, bottom bar and dialogs blur for real.
+ * Cards lie on the plain backdrop, where a blur would show nothing, so only panels that cover content blur.
  */
 @layer components {
   .glass, .glass-panel {
     border: 1px solid rgb(255 255 255 / 0.16);
-    background: linear-gradient(145deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.03) 55%), rgb(22 12 54 / 0.6); /* enough tint for white text over the brightest circle */
+    background: linear-gradient(145deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.03) 55%), rgb(22 12 54 / 0.6);
     box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.3), inset -1px -1px 0 rgb(255 255 255 / 0.1), 0 6px 20px rgb(6 2 24 / 0.28);
   }
   /* Panels that lie over text need more tint. */
@@ -83,7 +68,6 @@ option { background: #24164a; color: #fff; }
     backdrop-filter: blur(12px); /* keep after the -webkit- line: the minifier drops it otherwise */
   }
   @media (hover: hover) and (pointer: fine) {
-    .glass { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
     .glass-panel { -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
   }
 

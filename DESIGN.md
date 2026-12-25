@@ -5,11 +5,11 @@
 
 This section replaces sections 3, 4, 5, 6.2 and the white surfaces in section 9. Everything else still applies.
 
-- Backdrop: dark ink `#120A2B` with magenta, violet, blue and orange circles. It stays still while content scrolls.
-- Text: white on tinted glass, contrast at least 4.5:1 even over the brightest circle.
+- Backdrop: plain and minimal, dark ink `#120A2B` with a faint light at the top. No shapes or pictures.
+- Text: white on tinted glass, contrast at least 4.5:1.
 - Surfaces: `.glass` (cards), `.glass-panel` (header, bottom bar, menus, dialogs), `.glass-clear` and `.glass-tint` (buttons).
 - Bottom navigation: floating pill, at most 640px wide. On desktop Chrome and Edge its edge bends the page behind it.
-- Performance first: real blur is redone on every scrolled frame. On touch screens only the header, bottom bar, menus and dialogs blur. Never put blur on list items there, or on anything that sits inside glass.
+- Performance first: real blur is redone on every scrolled frame. Only the header, bottom bar, menus and dialogs blur, never cards or anything inside glass.
 - Tokens and the reasons behind them are in `src/styles/globals.css`.
 
 ## 1. Design Philosophy
