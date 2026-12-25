@@ -1,8 +1,8 @@
 'use client';
-import { Building2, Camera, LoaderCircle, Sparkles, Trash2, X } from 'lucide-react';
+import { Building2, Camera, LoaderCircle, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, message, post, uploadPhoto } from '@/lib/client';
-import { CATEGORIES, categoryTotals, type Doc, expenseTotal, KIND_LABEL, type Kind, type Master, type MasterKey, money, num, PHOTO_DAYS, type PublicUser, purchaseTotal, type ReceiptRead, subcontractTotals, URGENCIES } from '@/lib/flow';
+import { CATEGORIES, categoryTotals, type Doc, expenseTotal, KIND_LABEL, type Kind, type Master, type MasterKey, money, num, PHOTO_DAYS, type PublicUser, purchaseTotal, type ReceiptRead, receiptMismatch, subcontractTotals, URGENCIES } from '@/lib/flow';
 import { PhotoThumb } from '@/components/cards/photo';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/dialog';
@@ -27,6 +27,7 @@ const FORMS: Record<Kind, { rowsKey: 'expenseRows' | 'purchaseRows' | 'boqRows';
   },
 };
 
+const NO_AI = { aiAmount: '', aiCategory: '', aiDesc: '' };
 const today = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in the user's own time zone
 const blankRow = (kind: Kind): FormRow => ({ key: crypto.randomUUID(), photo: '', category: '', [FORMS[kind].main.field]: '', ...Object.fromEntries(FORMS[kind].rest.map((c) => [c.field, ''])) });
 
@@ -63,26 +64,25 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploads, setUploads] = useState(0);
-  const [reads, setReads] = useState<Record<string, string>>({}); // per row: 'busy', 'done', or why the AI could not read it
+  const [reads, setReads] = useState<Record<string, string>>({}); // per photo: 'busy', 'done', or why the AI could not read it
   const [requestId] = useState(() => crypto.randomUUID()); // same id on a retry, so a lost reply can't create two documents
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const setRow = (key: string, patch: Record<string, string>) => setRows((x) => x.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
-  /** Lets the AI fill in what is still empty on this row. What the person typed is never replaced. */
+  /** Lets the AI fill in what is still empty on this row. Where it differs from what the person typed, they are asked. */
   async function readReceipt(key: string, path: string) {
-    const state = (s: string) => setReads((x) => ({ ...x, [key]: s }));
+    const state = (s: string) => setReads((x) => ({ ...x, [path]: s }));
     state('busy');
     try {
       const r = await post<ReceiptRead | null>('/api/receipt', { path });
       if (!r) return state('');
-      setRows((x) => x.map((row) => (row.key !== key || row.photo !== path ? row : { ...row, desc: row.desc || [r.desc, r.shop].filter(Boolean).join(' • ').slice(0, 200), amount: row.amount || String(r.total), category: row.category || r.category })));
+      setRows((x) => x.map((row) => (row.key !== key || row.photo !== path ? row : { ...row, desc: row.desc || [r.desc, r.shop].filter(Boolean).join(' • ').slice(0, 200), amount: row.amount || String(r.total), category: row.category || r.category, aiAmount: String(r.total), aiCategory: r.category, aiDesc: [r.desc, r.shop].filter(Boolean).join(' • ') })));
       state('done');
     } catch (e) { state(message(e)); }
   }
   const attach = (key: string, photo: string) => {
-    setRow(key, { photo });
-    if (kind !== 'expense') return;
-    if (photo) readReceipt(key, photo); else setReads((x) => ({ ...x, [key]: '' }));
+    setRow(key, { photo, ...NO_AI });
+    if (photo && kind === 'expense') readReceipt(key, photo);
   };
 
   async function save(submit: boolean) {
@@ -96,6 +96,7 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
     } catch (e) { setError(message(e)); setBusy(false); }
   }
 
+  const reading = rows.some((r) => reads[r.photo] === 'busy'), unsettled = rows.some((r) => receiptMismatch(r).length > 0);
   const sub = subcontractTotals(rows as any[], f.advance);
   const total = kind === 'expense' ? expenseTotal(rows as any[]) : purchaseTotal(rows as any[]);
   return <Sheet title={(initial ? 'แก้ไข' : 'สร้าง') + KIND_LABEL[kind]} sub={initial ? `เลขที่เอกสาร ${initial.docNo}` : 'ระบบออกเลขที่เอกสารให้เมื่อบันทึก'} onClose={onClose} keepOpen>
@@ -118,7 +119,13 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
           </div>
           <div className={`mt-2 grid gap-2 ${form.rest.length > 1 ? 'grid-cols-3' : ''}`}>{form.rest.map((c) => <Field key={c.field} label={c.label}><Input inputMode={c.numeric ? 'decimal' : undefined} value={r[c.field]} onChange={(e) => setRow(r.key, { [c.field]: e.target.value })} placeholder={c.numeric ? '0' : ''} /></Field>)}</div>
           {kind === 'expense' && <div className="mt-2"><Field label="หมวดหมู่"><Select value={r.category} onChange={(e) => setRow(r.key, { category: e.target.value })}><option value="">เลือกหมวดหมู่</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select></Field></div>}
-          {reads[r.key] && <p role="status" className="mt-2 flex items-center gap-2 text-[13px] text-slate-700">{reads[r.key] === 'busy' ? <><LoaderCircle size={15} className="shrink-0 animate-spin" />AI กำลังอ่านใบเสร็จ…</> : <><Sparkles size={15} className="shrink-0 text-accent" />{reads[r.key] === 'done' ? 'AI กรอกช่องที่ว่างให้แล้ว กรุณาตรวจกับใบเสร็จก่อนส่ง' : reads[r.key]}</>}</p>}
+          {receiptMismatch(r).length > 0 ? <div role="alert" className="mt-3 rounded-xl border border-warning/50 bg-amber-50 p-3 text-[13px] text-slate-700">
+            <p className="flex items-center gap-2 font-semibold text-slate-900"><TriangleAlert size={16} className="shrink-0 text-amber-700" />ที่กรอกไว้ไม่ตรงกับใบเสร็จ</p>
+            {r.aiDesc && <p className="mt-0.5 [overflow-wrap:anywhere]">AI อ่านได้ว่า: {r.aiDesc}</p>}
+            <dl className="mt-2 space-y-1.5">{receiptMismatch(r).map((m) => <div key={m.field}><dt className="font-medium">{m.label}</dt><dd className="flex flex-wrap gap-x-4"><span>ที่กรอก: {m.typed}</span><span>ใบเสร็จ: <strong className="text-accent">{m.read}</strong></span></dd></div>)}</dl>
+            <div className="mt-3 grid grid-cols-2 gap-2"><Button type="button" variant="secondary" className="px-2 text-[13px]" onClick={() => setRow(r.key, NO_AI)}>ใช้ที่กรอกไว้</Button><Button type="button" className="px-2 text-[13px]" onClick={() => setRow(r.key, { amount: r.aiAmount, category: r.aiCategory })}>เปลี่ยนตาม AI</Button></div>
+          </div>
+            : reads[r.photo] && <p role="status" className="mt-2 flex items-center gap-2 text-[13px] text-slate-700">{reads[r.photo] === 'busy' ? <><LoaderCircle size={15} className="shrink-0 animate-spin" />AI กำลังอ่านใบเสร็จ…</> : <><Sparkles size={15} className="shrink-0 text-accent" />{reads[r.photo] === 'done' ? 'AI อ่านใบเสร็จแล้ว กรุณาตรวจอีกครั้งก่อนส่ง' : reads[r.photo]}</>}</p>}
           <div className="mt-3 flex items-center justify-between gap-3"><p className="text-[13px] font-semibold text-slate-700">ยอด {money(form.total(r))}</p>
             <PhotoSlot path={r.photo} userId={me.id} onChange={(photo) => attach(r.key, photo)} onBusy={(d) => setUploads((n) => n + d)} onError={setError} /></div>
         </div>)}</div>
@@ -145,8 +152,9 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
       <ErrorNote>{error}</ErrorNote>
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" disabled={busy || uploads> 0} onClick={() => save(false)} variant="secondary">{initial ? 'บันทึกการแก้ไข' : 'บันทึกร่าง'}</Button>
-        <Button disabled={busy || uploads> 0}>{uploads> 0 ? 'รอรูปอัปโหลด…' : 'ส่งอนุมัติ'}</Button>
+        <Button disabled={busy || uploads> 0 || reading || unsettled}>{uploads> 0 ? 'รอรูปอัปโหลด…' : reading ? 'รอ AI อ่าน…' : 'ส่งอนุมัติ'}</Button>
       </div>
+      {unsettled && <p className="text-center text-[13px] text-amber-800">มีรายการที่ไม่ตรงกับใบเสร็จ กรุณาเลือกก่อนส่งอนุมัติ</p>}
     </form>
   </Sheet>;
 }

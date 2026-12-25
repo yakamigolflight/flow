@@ -1,5 +1,5 @@
 'use client';
-import { Check, HardHat, Pencil, Receipt, ShoppingCart, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, HardHat, Pencil, Receipt, ShoppingCart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api, message } from '@/lib/client';
 import { canApprove, canDelete, canEdit, type Doc, FLOWS, type Kind, money, num, photosOf, type PublicUser, ROLE_LABEL, STEP_LABELS, vatOf } from '@/lib/flow';
@@ -38,6 +38,17 @@ function Actions({ d, a }: { d: Doc; a: DocActions }) {
       {canDelete(a.me, d) && <Button onClick={() => a.remove(d)} aria-label={`ลบ ${d.docNo}`} variant="danger"><Trash2 size={15} />ลบ</Button>}
     </div>}
   </div>;
+}
+
+/** One line in a short list. Opening it shows the details and the approval buttons. */
+export function DocRow({ d, onOpen }: { d: Doc; onOpen: (d: Doc) => void }) {
+  const Icon = ICON[d.kind];
+  return <li><button onClick={() => onOpen(d)} className="flex w-full items-center gap-3 py-3 text-left">
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary"><Icon size={20} /></span>
+    <span className="min-w-0 flex-1"><span className="line-clamp-2 text-[14px] font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">{d.docNo} {d.title}</span><span className="mt-0.5 block truncate text-[12px] text-slate-500">{d.creator} · {new Date(d.date + 'T00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
+    <span className="flex shrink-0 flex-col items-end gap-1"><span className="text-[14px] font-bold text-slate-900">{money(d.amount)}</span><StatusBadge status={d.status} /></span>
+    <ChevronRight size={18} className="shrink-0 text-slate-500" />
+  </button></li>;
 }
 
 export function DocCard({ d, a }: { d: Doc; a: DocActions }) {
@@ -114,16 +125,16 @@ export function RejectSheet({ d, onClose, onDone }: { d: Doc; onClose: () => voi
   </form></Sheet>;
 }
 
-export function DeleteSheet({ d, onClose, onDone }: { d: Doc; onClose: () => void; onDone: (msg: string) => void }) {
+export function DeleteSheet({ d, toTrash, onClose, onDone }: { d: Doc; toTrash: boolean; onClose: () => void; onDone: (msg: string) => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function remove() {
     setBusy(true); setError('');
-    try { await api('docs.delete', { id: d.id, expected_updated_at: d.updatedAt }); onDone('ลบรายการแล้ว'); }
+    try { await api('docs.delete', { id: d.id, expected_updated_at: d.updatedAt }); onDone(toTrash ? 'ย้ายไปถังขยะแล้ว' : 'ลบรายการแล้ว'); }
     catch (err) { setError(message(err)); setBusy(false); }
   }
   return <Sheet title="ลบรายการนี้หรือไม่" sub={`${d.docNo} • ${d.title}`} onClose={onClose}><div className="space-y-4">
-    <p className="text-[14px] text-red-700">รายการและรูปแนบที่ลบแล้วกู้คืนไม่ได้</p><ErrorNote>{error}</ErrorNote>
+    {toTrash ? <p className="text-[14px] text-slate-700">รายการจะหายจากทุกหน้าและไม่นับยอด กู้คืนได้ที่ อื่นๆ → ถังขยะ (รูปแนบยังถูกลบเมื่อครบ 30 วันตามปกติ)</p> : <p className="text-[14px] text-red-700">รายการและรูปแนบที่ลบแล้วกู้คืนไม่ได้</p>}<ErrorNote>{error}</ErrorNote>
     <div className="grid grid-cols-2 gap-2"><Button onClick={onClose} variant="secondary">ยกเลิก</Button><Button disabled={busy} onClick={remove} variant="danger">ลบรายการ</Button></div>
   </div></Sheet>;
 }

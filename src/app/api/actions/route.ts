@@ -29,9 +29,12 @@ async function audit(user: SessionUser, action: string, target: string, detail: 
   await getDb().insert(r).values({ collection: 'bge_audit', value: { at: new Date().toISOString(), userId: user.id, userName: user.name, action, target, ...detail } });
 }
 
-async function loadDoc(args: Args): Promise<Row> {
+/** Documents in the trash do not exist for any action except restoring them. */
+const inTrash = sql`${r.value}->>'deletedAt' is not null`, notInTrash = sql`${r.value}->>'deletedAt' is null`;
+
+async function loadDoc(args: Args, where = notInTrash): Promise<Row> {
   const id = parse(z.uuid('ไม่พบรายการ'), args.id);
-  const [row] = await getDb().select().from(r).where(and(eq(r.id, id), inArray(r.collection, DOC_COLLECTIONS))).limit(1);
+  const [row] = await getDb().select().from(r).where(and(eq(r.id, id), inArray(r.collection, DOC_COLLECTIONS), where)).limit(1);
   if (!row) throw new HttpError(404, 'ไม่พบรายการ');
   // The user acts on the version they see; if it has changed since, make them look again.
   if (args.expected_updated_at !== row.updatedAt.toISOString()) throw conflict();
@@ -117,11 +120,24 @@ async function reject(user: SessionUser, args: Args) {
 async function removeDoc(user: SessionUser, args: Args) {
   const row = await loadDoc(args);
   if (!canDelete(user, row.value as any)) throw forbid();
+  if (user.role === 'admin') {
+    await update(row, { ...row.value, deletedAt: new Date().toISOString(), deletedBy: user.name });
+    await audit(user, 'ย้ายเอกสารไปถังขยะ', row.value.docNo, { documentId: row.id });
+    return { ok: true };
+  }
   const gone = await getDb().delete(r).where(unchanged(row)).returning({ id: r.id });
   if (!gone.length) throw conflict();
   await audit(user, 'ลบเอกสาร', row.value.docNo, { document: row.value });
   await removePhotos(photosOf(row.value));
   return { ok: true };
+}
+
+async function restoreDoc(user: SessionUser, args: Args) {
+  const row = await loadDoc(args, inTrash);
+  const { deletedAt: _at, deletedBy: _by, ...value } = row.value;
+  const doc = await update(row, value);
+  await audit(user, 'กู้คืนเอกสาร', row.value.docNo, { documentId: row.id });
+  return doc;
 }
 
 async function saveUser(me: SessionUser, args: Args) {
@@ -165,13 +181,19 @@ async function run(user: SessionUser, action: string, args: Args) {
   switch (action) {
     case 'docs.list': {
       const own = user.role === 'requester' ? sql`${r.value}->>'creatorId' = ${user.id}` : undefined;
-      const rows = await getDb().select().from(r).where(and(inArray(r.collection, DOC_COLLECTIONS), own)).orderBy(desc(r.createdAt));
+      const rows = await getDb().select().from(r).where(and(inArray(r.collection, DOC_COLLECTIONS), notInTrash, own)).orderBy(desc(r.createdAt));
       return { docs: rows.map(toDoc) };
     }
     case 'docs.save': return saveDoc(user, args);
     case 'docs.approve': return approve(user, args);
     case 'docs.reject': return reject(user, args);
     case 'docs.delete': return removeDoc(user, args);
+    case 'docs.trash': case 'docs.restore': {
+      if (user.role !== 'admin') throw forbid();
+      if (action === 'docs.restore') return restoreDoc(user, args);
+      const rows = await getDb().select().from(r).where(and(inArray(r.collection, DOC_COLLECTIONS), inTrash)).orderBy(desc(r.updatedAt));
+      return { docs: rows.map(toDoc) };
+    }
     case 'master.get': return getMaster();
     case 'master.save': if (user.role !== 'admin') throw forbid(); return saveMaster(user, args);
     case 'users.list': case 'users.save': {

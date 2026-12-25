@@ -8,7 +8,8 @@ This section replaces sections 3, 4, 5, 6.2 and the white surfaces in section 9.
 - Backdrop: plain and minimal, pale blue `#DBE9FF` fading to `#F3F8FF`. No shapes or pictures.
 - Text: dark on white glass, contrast at least 4.5:1. Accent is BGE blue `#2864ED` / `#1947B8`.
 - Surfaces: `.glass` (cards), `.glass-panel` (header, bottom bar, menus, dialogs), `.glass-clear` and `.glass-tint` (buttons).
-- Bottom navigation: floating pill, at most 640px wide. On desktop Chrome and Edge its edge bends the page behind it.
+- Bottom navigation: full width with rounded top corners, at most 720px on wide screens. "อื่นๆ" opens a bottom sheet over the blurred page.
+- Home page: four counts in one row, a ring for the share finished, a 7-day bar chart, then a list of documents.
 - Performance first: real blur is redone on every scrolled frame. Only the header, bottom bar, menus and dialogs blur, never cards or anything inside glass.
 - Tokens and the reasons behind them are in `src/styles/globals.css`.
 

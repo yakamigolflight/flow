@@ -64,7 +64,8 @@ export const nextStatus = (d: Pick<DocState, 'kind' | 'status'>): Status | null 
 export const canApprove = (u: Who, d: DocState) => APPROVER[d.status] === u.role;
 /** Once submitted, the content is what the approvers are signing: only the creator edits it, and only as a draft or after a rejection. */
 export const canEdit = (u: Who, d: DocState) => d.creatorId === u.id && (d.status === 'ร่าง' || d.status === 'ตีกลับ');
-export const canDelete = (u: Who, d: DocState) => canEdit(u, d) || (u.role === 'admin' && !isDone(d.status));
+/** Admins may remove any document, such as test entries: it goes to the trash and can be restored. Creators delete their own drafts for good. */
+export const canDelete = (u: Who, d: DocState) => u.role === 'admin' || canEdit(u, d);
 
 const text = (max: number) => z.string().trim().max(max, `ข้อความยาวเกิน ${max} ตัวอักษร`);
 const amount = z.union([z.string(), z.number()]).transform(num).refine((n) => n <= 1_000_000_000, 'ตัวเลขสูงเกินไป');
@@ -86,6 +87,14 @@ export const docInput = z.discriminatedUnion('kind', [
 export type DocInput = z.output<typeof docInput>;
 
 export const expenseTotal = (r: { amount: unknown }[]) => round2(r.reduce((s, x) => s + num(x.amount), 0));
+/** Where a row differs from what the AI read on its receipt (kept on the row as aiAmount and aiCategory). Wording is not compared. */
+export function receiptMismatch(r: Record<string, string>): { field: 'amount' | 'category'; label: string; typed: string; read: string }[] {
+  if (!r.aiAmount) return [];
+  return [
+    ...(num(r.amount) !== num(r.aiAmount) ? [{ field: 'amount' as const, label: 'ยอดเงิน', typed: money(num(r.amount)), read: money(num(r.aiAmount)) }] : []),
+    ...(r.category !== r.aiCategory ? [{ field: 'category' as const, label: 'หมวดหมู่', typed: r.category || NO_CATEGORY, read: r.aiCategory }] : []),
+  ];
+}
 /** Expense rows added up per category, largest first. */
 export function categoryTotals(rows: { amount: unknown; category?: unknown }[]) {
   const groups = Map.groupBy(rows.filter((r) => num(r.amount) > 0), (r) => String(r.category || NO_CATEGORY));
@@ -137,6 +146,7 @@ export type Doc = {
   project: string; date: string; note: string;
   creatorId: string; creator: string; creatorRole: Role;
   rejectReason: string; history: HistoryEntry[];
+  deletedAt?: string; deletedBy?: string; // only on documents in the trash
   urgency?: (typeof URGENCIES)[number]; vendor?: string; quote?: number;
   contractor?: string; installment?: string; advance?: number;
   expenseRows?: FormRow[]; purchaseRows?: FormRow[]; boqRows?: FormRow[];

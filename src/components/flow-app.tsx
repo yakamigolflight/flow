@@ -17,6 +17,7 @@ import { FilesView } from './views/files-view';
 import { MasterView } from './views/master-view';
 import { ReportsView } from './views/reports-view';
 import { SettingsView } from './views/settings-view';
+import { TrashView } from './views/trash-view';
 import { UsersView } from './views/users-view';
 
 type Open = { type: 'form'; kind: Kind; doc: Doc | null } | { type: 'detail' | 'reject' | 'delete'; doc: Doc } | null;
@@ -60,13 +61,14 @@ export default function FlowApp({ me }: { me: PublicUser }) {
       {loadError && <p role="alert" className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-[14px] text-amber-800">{loadError} <button onClick={load} className="min-h-11 px-2 font-semibold underline">ลองอีกครั้ง</button></p>}
       <motion.div key={view} initial={{ y: 8 }} animate={{ y: 0 }} transition={{ duration: 0.2 }}>
         {(view === 'home' || view === 'approval') && <ExpiryNotice photos={photos} onView={() => goto('files')} />}
-        {view === 'home' && <DashboardView docs={docs} queue={queue} a={a} onGo={goto} onCreate={create} />}
+        {view === 'home' && <DashboardView docs={docs} queue={queue} a={a} onGo={goto} />}
         {(view === 'expense' || view === 'purchase' || view === 'subcontract') && <DocumentsView kind={view} docs={docs} a={a} onCreate={create} />}
         {view === 'approval' && <ApprovalView docs={docs} queue={queue} a={a} />}
         {view === 'files' && <FilesView docs={docs} photos={photos} onOpen={a.open} />}
         {view === 'reports' && <ReportsView docs={docs} />}
         {view === 'master' && <MasterView master={master} onSaved={(m) => { setMaster(m); say('บันทึกข้อมูลหลักแล้ว'); }} />}
         {view === 'users' && <UsersView say={say} />}
+        {view === 'trash' && <TrashView onRestored={(msg) => { say(msg); load(); }} />}
         {view === 'settings' && <SettingsView me={me} say={say} />}
       </motion.div>
     </main>
@@ -75,7 +77,7 @@ export default function FlowApp({ me }: { me: PublicUser }) {
       {open?.type === 'form' && <FormSheet key="form" kind={open.kind} initial={open.doc} me={me} master={master} onClose={close} onSaved={done} />}
       {open?.type === 'detail' && <DocSheet key="detail" d={open.doc} a={a} onClose={close} />}
       {open?.type === 'reject' && <RejectSheet key="reject" d={open.doc} onClose={close} onDone={done} />}
-      {open?.type === 'delete' && <DeleteSheet key="delete" d={open.doc} onClose={close} onDone={done} />}
+      {open?.type === 'delete' && <DeleteSheet key="delete" d={open.doc} toTrash={me.role === 'admin'} onClose={close} onDone={done} />}
     </AnimatePresence>
     <div role="status" className="pointer-events-none fixed inset-x-0 top-[calc(5.25rem+env(safe-area-inset-top))] z-[70] flex justify-center px-4">{toast && <p className="flex items-center gap-2 rounded-full glass-panel px-4 py-3 text-[14px] font-semibold text-slate-900"><Check size={18} className="text-green-700" />{toast}</p>}</div>
   </MotionConfig>;

@@ -1,12 +1,11 @@
 import type { LucideIcon } from 'lucide-react';
 import { Card, CardTitle } from '@/components/ui/card';
 
-export function StatCard({ label, value, note, Icon, tone, onClick }: { label: string; value: string; note: string; Icon: LucideIcon; tone: string; onClick: () => void }) {
-  return <Card className="p-0 transition-transform duration-200 hover:-translate-y-0.5 sm:p-0"><button onClick={onClick} className="flex h-full w-full flex-col items-start rounded-3xl p-4 text-left sm:p-5">
-    <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}><Icon size={20} /></span>
-    <span className="mt-3 block text-[13px] font-medium text-slate-500">{label}</span>
-    <span className="mt-0.5 block text-[18px] font-bold leading-tight text-slate-900 [overflow-wrap:anywhere] sm:text-[24px]">{value}</span>
-    <span className="mt-1 block text-[12px] text-slate-500">{note}</span>
+export function StatCard({ label, value, Icon, tone, onClick }: { label: string; value: number; Icon: LucideIcon; tone: string; onClick: () => void }) {
+  return <Card className="p-0 transition-transform duration-200 hover:-translate-y-0.5 sm:p-0"><button onClick={onClick} className="flex h-full w-full flex-col items-center rounded-3xl px-1 py-3 text-center sm:py-5">
+    <span className={`flex h-10 w-10 items-center justify-center rounded-full sm:h-12 sm:w-12 ${tone}`}><Icon size={21} /></span>
+    <span className="mt-1.5 text-[12px] font-medium text-slate-700 sm:text-[14px]">{label}</span>
+    <span className="text-[22px] font-bold leading-tight text-slate-900 sm:text-[28px]">{value}</span>
   </button></Card>;
 }
 

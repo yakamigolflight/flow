@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { canApprove, canDelete, canEdit, categoryTotals, DAY, type Doc, docInput, listPhotos, nextStatus, photoDaysLeft, num, subcontractTotals, summarize } from './flow';
+import { canApprove, canDelete, canEdit, categoryTotals, DAY, type Doc, docInput, listPhotos, nextStatus, photoDaysLeft, receiptMismatch, num, subcontractTotals, summarize } from './flow';
 
 test('subcontract: 5% retention and advance come off the work done, never below zero', () => {
   const rows = [{ actualQty: '60', price: '1,200' }, { actualQty: 40, price: 850 }];
@@ -25,7 +25,7 @@ test('submitted documents are locked for the creator; finished ones for everyone
   const me = { id: 'u1', role: 'requester' } as const, admin = { id: 'a', role: 'admin' } as const;
   const at = (status: any) => ({ kind: 'expense', status, creatorId: 'u1' }) as const;
   expect([canEdit(me, at('ร่าง')), canEdit(me, at('ตีกลับ')), canEdit(me, at('รอ PE')), canEdit(admin, at('ร่าง'))]).toEqual([true, true, false, false]);
-  expect([canDelete(admin, at('รอ PM')), canDelete(admin, at('จ่ายแล้ว'))]).toEqual([true, false]);
+  expect([canDelete(admin, at('รอ PM')), canDelete(admin, at('จ่ายแล้ว')), canDelete(me, at('ร่าง')), canDelete(me, at('จ่ายแล้ว'))]).toEqual([true, true, true, false]);
 });
 test('photos: 30 days from the time in the file name; expired ones are not listed', () => {
   const now = 1_800_000_000_000, at = (days: number) => `photos/u1/${now - days * DAY}-abc.jpg`;
@@ -39,4 +39,9 @@ test('categories add up per receipt row, largest first; older rows without one a
   expect(categoryTotals(rows)).toEqual([{ label: 'น้ำมัน/เดินทาง', count: 2, total: 1300 }, { label: 'ที่พัก', count: 1, total: 100 }, { label: 'ยังไม่ระบุหมวด', count: 1, total: 20 }]);
   const row = (category: string) => docInput.safeParse({ kind: 'expense', project: '', date: '2026-12-26', expenseRows: [{ desc: 'x', amount: 1, category }] }).success;
   expect([row('ที่พัก'), row(''), row('มั่ว')]).toEqual([true, true, false]);
+});
+test('a row is compared with its receipt by amount and category', () => {
+  const row = { amount: '1,250.50', category: 'ที่พัก', aiAmount: '1250.5', aiCategory: 'ที่พัก' };
+  const fields = (r: Record<string, string>) => receiptMismatch(r).map((m) => m.field);
+  expect([fields(row), fields({ ...row, amount: '300' }), fields({ ...row, category: 'ขนส่ง', amount: '' }), fields({ amount: '300', category: '' })]).toEqual([[], ['amount'], ['amount', 'category'], []]);
 });
