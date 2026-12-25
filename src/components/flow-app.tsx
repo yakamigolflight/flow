@@ -3,14 +3,17 @@ import { Check } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigation, VIEWS } from '@/hooks/use-navigation';
+import { usePhotos } from '@/hooks/use-photos';
 import { api, message } from '@/lib/client';
 import { canApprove, type Doc, type Kind, type Master, type PublicUser } from '@/lib/flow';
 import { DeleteSheet, type DocActions, DocSheet, RejectSheet } from './cards/document-card';
+import { ExpiryNotice } from './cards/photo';
 import FormSheet from './forms/document-form';
 import { AppHeader } from './layout/app-header';
 import { BottomNavigation } from './layout/bottom-navigation';
 import { DashboardView } from './views/dashboard-view';
 import { ApprovalView, DocumentsView } from './views/documents-view';
+import { FilesView } from './views/files-view';
 import { MasterView } from './views/master-view';
 import { ReportsView } from './views/reports-view';
 import { SettingsView } from './views/settings-view';
@@ -49,15 +52,18 @@ export default function FlowApp({ me }: { me: PublicUser }) {
   };
   // What is waiting for this person: documents at their step, plus their own that came back.
   const queue = (docs ?? []).filter((d) => canApprove(me, d) || (d.status === 'ตีกลับ' && d.creatorId === me.id));
+  const photos = usePhotos(docs, me);
 
   return <MotionConfig reducedMotion="user">
-    <AppHeader me={me} title={VIEWS[view]} todo={queue.length} onBell={() => goto('approval')} onProfile={() => goto('settings')} />
+    <AppHeader me={me} title={VIEWS[view]} todo={queue.length + photos.expiring.length} onBell={() => goto(!queue.length && photos.expiring.length ? 'files' : 'approval')} onProfile={() => goto('settings')} />
     <main className="mx-auto max-w-6xl px-4 pb-36 pt-6 sm:px-6">
       {loadError && <p role="alert" className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-[14px] text-amber-800">{loadError} <button onClick={load} className="min-h-11 px-2 font-semibold underline">ลองอีกครั้ง</button></p>}
       <motion.div key={view} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+        {(view === 'home' || view === 'approval') && <ExpiryNotice photos={photos} onView={() => goto('files')} />}
         {view === 'home' && <DashboardView docs={docs} queue={queue} a={a} onGo={goto} onCreate={create} />}
         {(view === 'expense' || view === 'purchase' || view === 'subcontract') && <DocumentsView kind={view} docs={docs} a={a} onCreate={create} />}
         {view === 'approval' && <ApprovalView docs={docs} queue={queue} a={a} />}
+        {view === 'files' && <FilesView docs={docs} photos={photos} onOpen={a.open} />}
         {view === 'reports' && <ReportsView docs={docs} />}
         {view === 'master' && <MasterView master={master} onSaved={(m) => { setMaster(m); say('บันทึกข้อมูลหลักแล้ว'); }} />}
         {view === 'users' && <UsersView say={say} />}

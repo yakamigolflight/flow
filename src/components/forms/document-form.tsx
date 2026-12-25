@@ -1,8 +1,9 @@
 'use client';
 import { Building2, Camera, LoaderCircle, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { api, fileUrl, message, uploadPhoto } from '@/lib/client';
-import { type Doc, expenseTotal, KIND_LABEL, type Kind, type Master, type MasterKey, money, num, type PublicUser, purchaseTotal, subcontractTotals, URGENCIES } from '@/lib/flow';
+import { api, message, uploadPhoto } from '@/lib/client';
+import { type Doc, expenseTotal, KIND_LABEL, type Kind, type Master, type MasterKey, money, num, PHOTO_DAYS, type PublicUser, purchaseTotal, subcontractTotals, URGENCIES } from '@/lib/flow';
+import { PhotoThumb } from '@/components/cards/photo';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/dialog';
 import { ErrorNote, Field, Input, Select, Textarea } from '@/components/ui/input';
@@ -40,7 +41,7 @@ function PhotoSlot({ path, userId, onChange, onBusy, onError }: { path: string; 
     finally { setBusy(false); onBusy(-1); if (input.current) input.current.value = ''; }
   }
   if (path) return <div className="relative h-16 w-20 shrink-0">
-    <a href={fileUrl(path)} target="_blank" rel="noreferrer"><img src={fileUrl(path)} alt="รูปแนบ" className="h-full w-full rounded-xl border border-slate-200 object-cover" /></a>
+    <PhotoThumb path={path} label="บรรทัดนี้" className="h-full w-full" />
     <button type="button" onClick={() => onChange('')} aria-label="เอารูปออก" className="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white"><X size={14} /></button>
   </div>;
   return <>
@@ -103,6 +104,7 @@ export default function FormSheet({ kind, initial, me, master, onClose, onSaved 
         </div>)}</div>
         {form.main.list && <datalist id="row-options">{master?.[form.main.list].map((x) => <option key={x} value={x} />)}</datalist>}
         <Button type="button" onClick={() => setRows([...rows, blankRow(kind)])} variant="secondary" className="mt-3 w-full">{form.add}</Button>
+        <p className="mt-2 text-[13px] text-slate-600">รูปแนบเก็บไว้ {PHOTO_DAYS} วัน แล้วระบบจะลบอัตโนมัติ</p>
       </fieldset>
 
       {kind === 'purchase' && <div className="rounded-2xl bg-slate-50 p-4">

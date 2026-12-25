@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { canApprove, canDelete, canEdit, docInput, nextStatus, num, subcontractTotals, summarize } from './flow';
+import { canApprove, canDelete, canEdit, DAY, type Doc, docInput, listPhotos, nextStatus, photoDaysLeft, num, subcontractTotals, summarize } from './flow';
 
 test('subcontract: 5% retention and advance come off the work done, never below zero', () => {
   const rows = [{ actualQty: '60', price: '1,200' }, { actualQty: 40, price: 850 }];
@@ -26,4 +26,11 @@ test('submitted documents are locked for the creator; finished ones for everyone
   const at = (status: any) => ({ kind: 'expense', status, creatorId: 'u1' }) as const;
   expect([canEdit(me, at('ร่าง')), canEdit(me, at('ตีกลับ')), canEdit(me, at('รอ PE')), canEdit(admin, at('ร่าง'))]).toEqual([true, true, false, false]);
   expect([canDelete(admin, at('รอ PM')), canDelete(admin, at('จ่ายแล้ว'))]).toEqual([true, false]);
+});
+test('photos: 30 days from the time in the file name; expired ones are not listed', () => {
+  const now = 1_800_000_000_000, at = (days: number) => `photos/u1/${now - days * DAY}-abc.jpg`;
+  expect([at(0), at(23), at(29.5), at(30), at(31)].map((p) => photoDaysLeft(p, now))).toEqual([30, 7, 1, 0, -1]);
+  expect(photoDaysLeft('photos/u1/x.jpg', now)).toBeLessThan(0);
+  const doc = { docNo: 'EXP-001', expenseRows: [{ desc: 'a/b c', photo: at(2) }, { desc: 'old', photo: at(40) }, { desc: 'soon', photo: at(25) }, { desc: 'none', photo: '' }] } as unknown as Doc;
+  expect(listPhotos([doc], now).map((p) => [p.fileName, p.daysLeft])).toEqual([['EXP-001_3_soon.jpg', 5], ['EXP-001_1_a-b-c.jpg', 28]]);
 });

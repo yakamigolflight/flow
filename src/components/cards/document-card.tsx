@@ -1,8 +1,9 @@
 'use client';
 import { Check, HardHat, Pencil, Receipt, ShoppingCart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { api, fileUrl, message } from '@/lib/client';
+import { api, message } from '@/lib/client';
 import { canApprove, canDelete, canEdit, type Doc, FLOWS, type Kind, money, num, photosOf, type PublicUser, ROLE_LABEL, STEP_LABELS, vatOf } from '@/lib/flow';
+import { PhotoThumb } from '@/components/cards/photo';
 import { StatusBadge, UrgencyBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -88,7 +89,7 @@ export function DocSheet({ d, a, onClose }: { d: Doc; a: DocActions; onClose: ()
       </dl>
       <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white/80">{rows.map((r, i) => <li key={i} className="flex items-center gap-3 p-3">
         <div className="min-w-0 flex-1"><p className="font-medium text-slate-900 [overflow-wrap:anywhere]">{r.name || '—'}</p>{r.qty && <p className="text-[12px] text-slate-500">{r.qty}</p>}</div><span className="shrink-0 font-semibold">{money(r.total)}</span>
-        {r.photo && <a href={fileUrl(r.photo)} target="_blank" rel="noreferrer" aria-label={`เปิดรูปแนบของ ${r.name || 'บรรทัดนี้'}`}><img src={fileUrl(r.photo)} alt="" className="h-14 w-14 rounded-xl border border-slate-200 object-cover" /></a>}
+        {r.photo && <PhotoThumb path={r.photo} label={String(r.name || 'บรรทัดนี้')} className="h-14 w-14 shrink-0" />}
       </li>)}</ul>
       {d.history.length > 0 && <div><h3 className="mb-2 font-semibold text-slate-900">ประวัติการอนุมัติ</h3><ul className="space-y-1.5 text-[13px] text-slate-600">{d.history.map((h) => <li key={h.at}>{new Date(h.at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })} • {h.by} ({ROLE_LABEL[h.role]}) {h.action}{h.note && `: ${h.note}`}</li>)}</ul></div>}
       <Actions key={d.updatedAt} d={d} a={a} />

@@ -4,7 +4,7 @@ import type { Role } from '@/lib/flow';
 
 export const VIEWS = {
   home: 'แดชบอร์ด', expense: 'เบิกค่าใช้จ่าย', purchase: 'สั่งซื้อวัสดุ', subcontract: 'ตัดงาน ผรม.',
-  approval: 'รออนุมัติ', reports: 'รายงาน', master: 'ข้อมูลหลัก', users: 'จัดการผู้ใช้', settings: 'ตั้งค่า',
+  approval: 'รออนุมัติ', files: 'ไฟล์แนบ', reports: 'รายงาน', master: 'ข้อมูลหลัก', users: 'จัดการผู้ใช้', settings: 'ตั้งค่า',
 } as const;
 export type View = keyof typeof VIEWS;
 const ADMIN_ONLY: View[] = ['master', 'users'];

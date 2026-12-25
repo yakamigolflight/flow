@@ -130,6 +130,20 @@ export type Doc = {
   contractor?: string; installment?: string; advance?: number;
   expenseRows?: FormRow[]; purchaseRows?: FormRow[]; boqRows?: FormRow[];
 };
+/** Photos are kept 30 days from upload; the app starts reminding people to download them when 7 days are left. */
+export const PHOTO_DAYS = 30, WARN_DAYS = 7, DAY = 86_400_000;
+/** The upload time is the first part of the file name: photos/<user>/<milliseconds>-<random>.jpg */
+export const photoTime = (path: string) => Number(/\/(\d{13})[-.][^/]*$/.exec(path)?.[1]) || 0;
+export const photoDaysLeft = (path: string, now: number) => Math.ceil((photoTime(path) + PHOTO_DAYS * DAY - now) / DAY);
+
+export type PhotoItem = { path: string; name: string; fileName: string; daysLeft: number; doc: Doc };
+/** Photos of these documents that are still kept, soonest to be deleted first. */
+export function listPhotos(docs: Doc[], now: number): PhotoItem[] {
+  return docs.flatMap((doc) => [...(doc.expenseRows || []), ...(doc.purchaseRows || []), ...(doc.boqRows || [])].map((r, i) => {
+    const name = String(r.desc || r.name || r.task || 'รูปแนบ');
+    return { path: r.photo, name, doc, daysLeft: photoDaysLeft(r.photo, now), fileName: `${doc.docNo}_${i + 1}_${name.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60)}.jpg` };
+  })).filter((p) => p.path && p.daysLeft > 0).sort((a, b) => a.daysLeft - b.daysLeft || a.fileName.localeCompare(b.fileName));
+}
 export type PublicUser = { id: string; username: string; name: string; role: Role; active: boolean };
 
 export const MIN_PASSWORD = 8;

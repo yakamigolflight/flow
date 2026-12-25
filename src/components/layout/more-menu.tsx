@@ -1,10 +1,10 @@
 'use client';
-import { BarChart3, ClipboardCheck, Database, Settings, Users } from 'lucide-react';
+import { BarChart3, ClipboardCheck, Database, Images, Settings, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { canOpen, type View, VIEWS } from '@/hooks/use-navigation';
 import type { Role } from '@/lib/flow';
 
-const ITEMS = [['approval', ClipboardCheck], ['master', Database], ['reports', BarChart3], ['users', Users], ['settings', Settings]] as const;
+const ITEMS = [['approval', ClipboardCheck], ['files', Images], ['master', Database], ['reports', BarChart3], ['users', Users], ['settings', Settings]] as const;
 export const MORE_VIEWS: View[] = ITEMS.map(([v]) => v);
 
 /** Rendered beside the bar, not inside it: a glass panel nested in another glass panel cannot blur the page behind. */
